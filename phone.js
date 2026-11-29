@@ -222,8 +222,9 @@
       const item = [...rail.children].find((el) => el.matches(".lab-side, img, .mea-side-box"));
       if (item) item.classList.add("phone-side-item");
     }));
-    // each row: its pictures all the same width (a third of the room between the margins, like a row of
-    // three), each as tall as its own shape needs, 8 apart, from the left margin; their bottoms in one line
+    // each row: its pictures all the same height, each as wide as its own shape needs, 8 apart, from the
+    // left margin; one height for every row of every page (115 Figma pixels, or less if a row of three
+    // would not fit the width)
     const shapeOf = (track) => {
       const item = track.querySelector(".phone-side-item");
       const img = item && (item.matches("img") ? item : item.querySelector("img"));
@@ -234,16 +235,67 @@
       return 200.1 / 168.3;   // (Mea Shearim's dancing figure: a box of its own shape)
     };
     function sizeRows() {
-      const pp = window.innerWidth / 393, gap = 8 * pp, width = (358 * pp - 2 * gap) / 3;
-      sideGroups.forEach((group) => group.forEach((track, slot) => {
-        track.style.setProperty("--item-w", `${width}px`);
-        track.style.setProperty("--item-left", `${slot * (width + gap)}px`);
-      }));
+      const pp = window.innerWidth / 393, room = 358 * pp, gap = 8 * pp;
+      // (115: the same height on every project page, as tall as Mea Shearim's widest row of three can be)
+      const rowH = Math.min(115 * pp, ...sideGroups.map((group) =>
+        (room - gap * (group.length - 1)) / group.reduce((sum, track) => sum + shapeOf(track), 0)));
+      sideGroups.forEach((group) => {
+        let left = 0;
+        group.forEach((track) => {
+          const width = rowH * shapeOf(track);
+          track.style.setProperty("--item-w", `${width}px`);
+          track.style.setProperty("--item-left", `${left}px`);
+          left += width + gap;
+        });
+      });
     }
     if (sideGroups.length) {
       sizeRows();
       (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(sizeRows);
     }
+    // ----- Where a small picture overlaps a big one, the overlap shows in "exclusion" -----
+    // The small picture lies under the big ones; a copy of it lies over them, blended with "exclusion", and
+    // only the part of the copy over a big picture shows (over the page itself "exclusion" would turn the
+    // picture to its negative). The copy is on a rail of its own, the same as the picture's, so it moves
+    // exactly with it.
+    const copies = [];
+    sideGroups.forEach((group) => group.forEach((track) => {
+      const rail = track.querySelector(".phone-side-rail"), item = rail && rail.querySelector(".phone-side-item");
+      if (!item || !item.querySelector("img") && !item.matches("img")) return;   // (not the video)
+      const copyRail = rail.cloneNode(false);
+      copyRail.classList.add("phone-side-blend");
+      const copy = item.cloneNode(true);
+      copy.removeAttribute("id");
+      copy.setAttribute("aria-hidden", "true");
+      copy.querySelectorAll("img").forEach((img) => img.setAttribute("alt", ""));
+      if (copy.matches("img")) copy.setAttribute("alt", "");
+      copyRail.appendChild(copy);
+      track.appendChild(copyRail);
+      copies.push({ track, rail, copyRail, copy });
+    }));
+    const bigOnes = parts.map((part) => part.el).filter((el) => el.matches(".lab-track"));
+    let blendFrame = 0;
+    function blendOverlaps() {
+      blendFrame = 0;
+      const H = window.innerHeight;
+      const big = bigOnes.map((el) => el.getBoundingClientRect()).filter((r) => r.bottom > 0 && r.top < H);
+      copies.forEach(({ copy }) => {
+        const r = copy.getBoundingClientRect();
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        if (r.bottom > 0 && r.top < H) big.forEach((b) => {
+          const l = Math.max(r.left, b.left), t = Math.max(r.top, b.top), rr = Math.min(r.right, b.right), bb = Math.min(r.bottom, b.bottom);
+          if (rr > l && bb > t) { x0 = Math.min(x0, l); y0 = Math.min(y0, t); x1 = Math.max(x1, rr); y1 = Math.max(y1, bb); }
+        });
+        copy.style.clipPath = x1 > x0
+          ? `inset(${y0 - r.top}px ${r.right - x1}px ${r.bottom - y1}px ${x0 - r.left}px)` : "inset(100%)";
+      });
+    }
+    if (copies.length) {
+      window.addEventListener("scroll", () => { if (!blendFrame) blendFrame = requestAnimationFrame(blendOverlaps); }, { passive: true });
+      window.addEventListener("load", blendOverlaps);
+      blendOverlaps();
+    }
+
     // ----- The bottom of the screen: the paragraphs and the rows of small pictures take turns -----
     // There is room for only one of them there: each one comes up, sticks at the bottom, and stays until the
     // next one (a paragraph or a row) comes up under it and pushes it up and out. Each paragraph, like each
@@ -278,8 +330,9 @@
       turns.forEach((turn, t) => {
         const letGo = t + 1 < turns.length ? turns[t + 1][0].offsetTop : end;
         turn.forEach((track) => {
-          const rail = track.querySelector(".phone-side-rail, .phone-text-rail");
-          if (rail) rail.style.height = `${Math.max(track.offsetHeight, letGo - track.offsetTop)}px`;
+          track.querySelectorAll(".phone-side-rail, .phone-text-rail").forEach((rail) => {
+            rail.style.height = `${Math.max(track.offsetHeight, letGo - track.offsetTop)}px`;
+          });
         });
       });
     }
@@ -291,8 +344,9 @@
     }
     // ----- The end (like the big version) -----
     // Once the last picture has come up and settled (and the last paragraph has gone out at the top), it
-    // stays a moment; the last row of small pictures leaves first; then all the pictures let go and scroll
-    // out together, and the black end comes up right behind them.
+    // stays a moment; the last paragraph or row of small pictures leaves first; then all the pictures let go
+    // and scroll out together; the project's own title shows on its own for a moment; then the black end
+    // comes up.
     // (Measured on the page as it is laid out: where things are before they stick, in page pixels.)
     const media = parts.map((part) => part.el).filter((el) => isMedia(el) && !el.classList.contains("phone-side"));
     const endBlack = lab.querySelector(".lab-footer");   // (the black end)
@@ -313,10 +367,13 @@
       const lastTurnTop = lastTurn ? natural(lastTurn) : 0;
       const letGo = Math.max(settled + 0.5 * H, lastTurnTop + 0.2 * H);
       window.phoneEnd = { letGo, sidesOut: letGo + 0.6 * H - 20 * (window.innerWidth / 393) };
-      // the black end: its top at the bottom of the screen a tenth of a screen after the pile lets go
+      // the black end: once the whole pile has scrolled off the screen (its lowest picture's bottom has gone
+      // out at the top) and the project's own title has shown on its own for a moment, its top comes in at
+      // the bottom of the screen
+      const lowest = Math.max(...media.map((el) => (parseFloat(el.style.top) || 0) + el.offsetHeight));
       endBlack.style.marginTop = "0px";
       const flowTop = natural(endBlack);
-      endBlack.style.marginTop = `${Math.max(0, letGo + 1.1 * H - flowTop)}px`;
+      endBlack.style.marginTop = `${Math.max(0, letGo + lowest + 0.35 * H + H - flowTop)}px`;
     }
     // (browsers that can tie an animation to the scrolling move the pile themselves, in step with it, so it
     // never shakes: styles.css, --let-go; others get it from here, on every scroll)

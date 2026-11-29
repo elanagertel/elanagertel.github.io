@@ -1575,10 +1575,10 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
        --stack-end: where the middle of the pile is when it lets go (the last picture's start,
                     plus one more step, plus half its height);
        --pile-h:    the height of the tallest picture in the pile (Figma pixels).
-     The black end comes up from the bottom of the screen right behind the pile, while the pile scrolls away
-     (the pile lets go at --stack-end minus half a screen; the black's top is at the bottom of the screen a
-     tenth of a screen later). */
-  --end: calc(var(--stack-end) + 60vh);
+     The black end comes once the whole pile has scrolled off the screen and the project's own title has
+     shown on its own for a moment (the pile lets go at --stack-end minus half a screen; it is gone half a
+     screen plus half its height later; then a pause of 40% of a screen). */
+  --end: calc(var(--stack-end) + var(--pile-h) / 2 * var(--u) + 140vh);
   /* THE GAP: how far you scroll from one thing (a picture, a video, a paragraph) to the next, the same on
      every project page: half a screen. (After a paragraph, at least its height + 19.91, so it has
      reached its place at the bottom before the next thing comes in.) */
@@ -2104,7 +2104,7 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
   --title-below-mid: 62.34;   /* how far the title reaches below its middle (Figma pixels: one row, 124.69 tall) */
   --title-h: 124.69;
   --title-top: 448.89;
-  --pile-h: 1600;              /* (taller than any picture in the pile: they are at most the screen's height) */
+  --pile-h: 1300;              /* the tallest picture in the pile (the phone, 1298) */
 
   /* the chain of places (Figma order), one thing after the other, in order, with a pause in between:
      a picture comes up from the bottom and settles in the middle of the screen half a screen + half its
@@ -3365,7 +3365,7 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
   --side-step: 30svh;
   --slot-w: calc((358 - 2 * 8) / 3 * var(--p));
   position: relative;
-  z-index: 2;   /* (under the big pictures: where they overlap, the big picture lies over the small one) */
+  z-index: auto;   /* (its picture lies under the big pictures, its blended copy over them: phone.js) */
   left: auto;
   top: auto;
   display: block;
@@ -3415,6 +3415,18 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
   justify-content: flex-end;
   align-items: flex-start;
   pointer-events: none;
+}
+
+/* the small picture under the big ones, and its copy over them in "exclusion" (only where they overlap,
+   phone.js) */
+.is-phone-portrait .lab .phone-side-rail:not(.phone-side-blend) > .phone-side-item {
+  z-index: 2;
+}
+
+.is-phone-portrait .lab .phone-side-blend > .phone-side-item {
+  z-index: 4;
+  mix-blend-mode: exclusion;
+  clip-path: inset(100%);
 }
 
 .is-phone-portrait .lab .phone-side-rail > .phone-side-item {
