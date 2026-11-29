@@ -59,10 +59,10 @@
     const info = data.info || {};
     const state = info.playerState !== undefined ? info.playerState : null;
     if (typeof info.duration === "number" && info.duration > 0) frame.duration = info.duration;
-    // The loop, done here instead of by YouTube: just before the end it jumps back to the start and keeps
-    // playing, so YouTube's end, loading or replay screens never come up (only the footage shows)
+    // The loop, done here instead of by YouTube: a second before the end (YouTube only tells the time every
+    // so often, so it never gets to the very end) it jumps back to the start and keeps playing, so YouTube's end, loading or replay screens never come up (only the footage shows)
     if (typeof info.currentTime === "number") frame.lastTick = performance.now();
-    if (typeof info.currentTime === "number" && frame.duration && info.currentTime > frame.duration - 0.4) {
+    if (typeof info.currentTime === "number" && frame.duration && info.currentTime > frame.duration - 1) {
       command(frame, "seekTo", [0, true]);
       command(frame, "playVideo");
     }
@@ -80,7 +80,7 @@
     if (state !== null && state !== 1 && state !== 3) play(frame);
   });
 
-  fetch("projects.json?v=20261129a").then((r) => r.json()).then((projects) => {
+  fetch("projects.json?v=20261129b").then((r) => r.json()).then((projects) => {
     const videos = (projects[project] && projects[project].videos) || [];
     places.forEach((place) => {
       const video = videos[Number(place.dataset.video) - 1];

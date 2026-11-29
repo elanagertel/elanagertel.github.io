@@ -1708,6 +1708,24 @@ body.lab-page {
   position: relative;
 }
 
+/* ----- A video file on the site itself (Mahshuf's bottle and package): it plays by itself, silent and on a
+   loop, with nothing of a player on it. The box keeps the picture's place and size; the video fills it
+   like a picture (cut to its shape), --zoom times bigger if its crop in Figma is closer; the still lies
+   under it (the box's background) until the video has loaded. ----- */
+.lab-video-box {
+  overflow: hidden;
+  background: center / cover no-repeat;
+}
+
+.lab-video-box video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scale: var(--zoom, 1);
+  pointer-events: none;
+}
+
 /* (it keeps the place's own position: sticky like the pictures, so it stays in the middle of the screen) */
 .lab-youtube {
   overflow: hidden;

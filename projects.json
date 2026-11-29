@@ -41,8 +41,9 @@
     "videos": [
       {
         "url": "https://youtu.be/KyBWYdrf4-Y",
-        "ratio": "4:3",
-        "title": "Israeli Movie Archive: the index"
+        "ratio": "16:10",
+        "title": "Israeli Movie Archive: the index",
+        "zoom": 1.04
       }
     ]
   },

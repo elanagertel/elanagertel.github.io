@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
-  <link rel="stylesheet" href="styles.css?v=20261129p">
+  <link rel="stylesheet" href="styles.css?v=20261129q">
   <!-- Show the page only once the title is drawn (the marker "page-ready" comes after the scripts),
        so coming from the home page the title is simply there, without blinking -->
   <link rel="expect" href="#page-ready" blocking="render">
@@ -163,15 +163,22 @@ AI, Branding</p>
     </div>
 
     <div class="lab-track mahshuf-track" style="--top: var(--h-spin); --x: 475; --w: 491; --h: 643">
-      <!-- the spinning bottle (YouTube, link in projects.json): it fills this box like Figma's crop; its still shows until it plays -->
-      <div class="lab-media lab-youtube" data-video="1" role="img" aria-label="A Mahshuf bottle, spinning" style="background: url(images/mahshuf-bottle-spin.webp) center / cover"></div>
+      <!-- the spinning bottle: a video file on the site itself (no YouTube), silent and on a loop; its still
+           shows under it until it plays -->
+      <div class="lab-media lab-video-box" style="background-image: url(images/mahshuf-bottle-spin.webp)">
+        <video src="images/mahshuf-bottle-spin.mp4" autoplay muted loop playsinline preload="auto" aria-label="A Mahshuf bottle, spinning"></video>
+      </div>
     </div>
     <div class="lab-text-track" style="--top: var(--h-text-5); --w: 132; --next: calc(var(--pile-out) - 19.91 * var(--u))">
       <p class="lab-text">The logotype is a <em>witchy</em> illustration mixed with semi-Rashi <strong>letterforms that pull you back in history</strong>. The bottle is tinted brown-orange, echoing both red hair and old-world luxury. With engraved modern white lettering.</p>
     </div>
 
     <div class="lab-track mahshuf-track" style="--top: var(--h-package); --x: 470; --w: 502; --h: 879">
-      <img class="lab-media" src="images/mahshuf-package.webp" alt="Mahshuf's paper packaging (turning in the design)" width="1004" height="1758" loading="lazy">
+      <!-- the paper package turning: a video file on the site itself, silent and on a loop, a little bigger than
+           its box (--zoom) like Figma's crop; its still shows under it until it plays -->
+      <div class="lab-media lab-video-box" style="--zoom: 1.124; background-image: url(images/mahshuf-package.webp)">
+        <video src="images/mahshuf-package-spin.mp4" autoplay muted loop playsinline preload="auto" aria-label="Mahshuf's paper packaging, turning"></video>
+      </div>
     </div>
     <div class="lab-track mahshuf-track" style="--top: var(--h-witch); --x: 559; --w: 323; --h: 325">
       <img class="lab-media" src="images/mahshuf-witch.webp" alt="Mahshuf's witch: a drawn red-haired girl with stars" width="646" height="649" loading="lazy">
@@ -196,7 +203,7 @@ AI, Branding</p>
   <script src="mahshuf-title.js?v=20261129a"></script>
   <script src="lab.js?v=20261129n"></script>
   <script src="contact.js?v=20261128b"></script>
-  <script src="youtube.js?v=20261129a"></script>
+  <script src="youtube.js?v=20261129b"></script>
   <script src="fold-count.js?v=20261129c"></script>
   <script src="page-change.js?v=20261128c"></script>
   <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
