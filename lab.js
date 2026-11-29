@@ -76,8 +76,9 @@ document.getElementById("lab").style.setProperty("--title-mid", (titleTop + titl
 const INTRO_PAUSE = 30;   // px of scrolling between the texts leaving and the next thing coming
 
 // ----- The project's small name (bottom left of the first screen) waits, then goes up -----
-// It stays where it is while the other texts under the title scroll up and out; once they have left the
-// screen it starts going up with the page, and the first picture comes up right behind it (--intro-out).
+// It stays where it is while the other texts under the title scroll up and out, and while the first
+// picture comes up from the bottom of the screen; when the picture's top edge reaches the name's top
+// edge, the name goes up with the page, level with the top of the picture.
 // The browser does this itself, in step with the scroll (styles.css: a scroll-driven animation that runs
 // for --title-wait of scrolling, so it never shakes); browsers that cannot do that get it from here
 // instead (--hold, moved on every scroll). (It is moved with "transform", so page-change.js can still
@@ -105,11 +106,36 @@ function placeIntroOut() {
   const intros = [...document.querySelectorAll(".lab-intro")];
   if (!intros.length) return;
   const others = intros.filter((el) => el !== smallTitle);
-  titleWait = smallTitle && others.length ? Math.max(0, Math.round(Math.max(...others.map(introBottomNow)))) : 0;
   const lab = document.getElementById("lab");
-  lab.style.setProperty("--title-wait", titleWait + "px");
-  const out = smallTitle ? titleWait : Math.max(...intros.map(introBottomNow));
+  // the first picture comes up once the other texts have left the top of the screen, plus a short pause
+  const out = Math.max(...(others.length ? others : intros).map(introBottomNow));
   lab.style.setProperty("--intro-out", Math.round(out + INTRO_PAUSE) + "px");
+  // the small name waits until the first picture's top edge reaches its own top edge
+  // (both measured where they are on the page, without any scrolling or waiting)
+  titleWait = 0;
+  const firstTrack = document.querySelector(".lab-track");
+  if (smallTitle && firstTrack) {
+    // (measured where it is before it sticks: its sticky boxes are unstuck for a moment)
+    const picture = firstTrack.querySelector("img, video") || firstTrack;
+    const unstuck = [];
+    for (let el = picture; el && el !== firstTrack.parentElement; el = el.parentElement) {
+      if (getComputedStyle(el).position === "sticky") { unstuck.push([el, el.style.position]); el.style.position = "static"; }
+    }
+    let pictureTop = picture.getBoundingClientRect().top + window.scrollY;
+    unstuck.forEach(([el, was]) => { el.style.position = was; });
+    // a picture without a background (data-visible-top: how far down its file, in pixels, what you see
+    // starts): the name lines up with the top of what you see. (It fills its box like "object-fit: cover".)
+    const visibleTop = Number(picture.dataset.visibleTop || 0);
+    if (visibleTop) {
+      const boxW = picture.clientWidth, boxH = picture.clientHeight;
+      const fileW = Number(picture.getAttribute("width")), fileH = Number(picture.getAttribute("height"));
+      const scale = Math.max(boxW / fileW, boxH / fileH);
+      pictureTop += (boxH - fileH * scale) / 2 + visibleTop * scale;
+    }
+    const nameTop = smallTitle.getBoundingClientRect().top + window.scrollY - titleHeld();
+    titleWait = Math.max(0, Math.round(pictureTop - nameTop));
+  }
+  lab.style.setProperty("--title-wait", titleWait + "px");
   if (!SCROLL_DRIVEN) holdTitle();
 }
 placeIntroOut();

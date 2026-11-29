@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Comme:wght@400&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
-  <link rel="stylesheet" href="styles.css?v=20261129j">
+  <link rel="stylesheet" href="styles.css?v=20261129p">
   <!-- Show the page only once the title is drawn (the marker "page-ready" comes after the scripts),
        so coming from the home page the title is simply there, without blinking -->
   <link rel="expect" href="#page-ready" blocking="render">
@@ -135,24 +135,24 @@ InDesign</p>
          Each one comes up and sticks at the bottom left of the screen; the next one pushes it up above itself and they stop together, like one paragraph (lab.js);
          the last one scrolls straight out, before the pictures leave.
          --top and --next: where it and the next paragraph start (the chain of places in styles.css, .memory). -->
-    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-1); --w: 202; --next: calc(var(--m-text-2) - 19.2 * var(--u))">
+    <div class="lab-text-track" style="--top: var(--m-text-1); --w: 202; --next: calc(var(--m-text-2) - 19.2 * var(--u))">
       <p class="lab-text">The Memory lab tests two theories: <em>does every experience become a memory continuously, like a film, or does the brain pause and turn a whole sequence into memory at once, like frames?</em> My task was to communicate that tension. The poster asks one main question: <strong>what actually happens in there?</strong></p>
     </div>
-    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-2); --w: 202; --next: calc(var(--m-text-3) - 19.2 * var(--u))">
+    <div class="lab-text-track" style="--top: var(--m-text-2); --w: 202; --next: calc(var(--m-text-3) - 19.2 * var(--u))">
       <p class="lab-text">I talked with Dr. Ben-Yakov and read many articles, <strong>most of my time went into finding the right metaphor</strong>. <em>I had an idea: chocolate soufflé. Either one big batter divided into ramekins, or each ramekin made separately and baked in its own time.</em> The oven is the brain.</p>
     </div>
-    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-3); --w: 202; --next: calc(var(--m-text-4) - 19.2 * var(--u))">
+    <div class="lab-text-track" style="--top: var(--m-text-3); --w: 202; --next: calc(var(--m-text-4) - 19.2 * var(--u))">
       <p class="lab-text"><strong>This second animation shows that connected experiences are remembered in order, while unconnected ones get mixed up in memory.</strong> Two necklaces fall into a pile, but only the beads on a string keep their place.</p>
     </div>
-    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-4); --w: 202; --next: calc(var(--m-text-5) - 19.2 * var(--u))">
+    <div class="lab-text-track" style="--top: var(--m-text-4); --w: 202; --next: calc(var(--m-text-5) - 19.2 * var(--u))">
       <p class="lab-text">I chose watercolor because it's fading, like memory, and simple objects everyone can understand.</p>
     </div>
-    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-5); --w: 212; --next: calc(var(--pile-out) - 19.91 * var(--u))">
+    <div class="lab-text-track" style="--top: var(--m-text-5); --w: 212; --next: calc(var(--pile-out) - 19.91 * var(--u))">
       <p class="lab-text">People loved the work and were especially excited by <strong>how accurately I distilled complex science into simple metaphors</strong>. The project was proudly featured in a Weizmann Institute of Science exhibition. <em>Next time, I'd make the necklace animation completely clear without my text explanation at all.</em></p>
     </div>
     <!-- The picture on the right of the last paragraph (Figma: x 1219, 203 × 246): it comes up with the
-         paragraph, sticks at the bottom beside it, and leaves with it (.lab-side-track) -->
-    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--m-text-5); --pic-h: 478; --dy: 0; --side-h: 247.2">
+         paragraph, sticks at the top right (like on every page, .lab-side-top), and leaves with the pile -->
+    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--m-text-5); --settled: calc(var(--m-text-5) - 100vh - var(--pause)); --side-w: 203; --side-h: 246">
       <div class="lab-side">
         <img class="memory-side" src="images/lab-memory-side.webp" alt="The poster and both animations together" width="1200" height="799" style="aspect-ratio: 203 / 246" loading="lazy">
       </div>
@@ -168,14 +168,14 @@ InDesign</p>
   <script src="phone.js?v=20261128b"></script>
   <script src="pieces.js?v=20261108h"></script>
   <script src="lab-organic.js?v=20261113e"></script>
-  <script src="lab.js?v=20261129e"></script>
+  <script src="lab.js?v=20261129n"></script>
   <script src="contact.js?v=20261128b"></script>
   <script src="fold-count.js?v=20261129c"></script>
   <script src="youtube.js?v=20261129a"></script>
   <script src="page-change.js?v=20261128c"></script>
   <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
   <script src="cursor.js?v=20261127b"></script>
-  <script src="type-texts.js?v=20261129a"></script>
+  <script src="type-texts.js?v=20261129o"></script>
   <!-- The page shows only from here on (see "page-ready" at the top): after every script, so the texts
        under the title are already waiting to be typed and the counter has its number (nothing blinks) -->
   <div id="page-ready"></div>

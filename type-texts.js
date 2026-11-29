@@ -2,9 +2,7 @@
 // - the four on the first screen (.lab-intro) a moment after the page opens; they then scroll up and out
 //   with the page,
 // - the four on the black end (.lab-info) right away, as soon as they start coming onto the screen.
-// - every story paragraph (each one scrolls in, sticks at the bottom and builds up with the others): once it
-//   has come fully onto the screen; while it comes up only its bar shows, blinking. It types very fast (with a tiny stop
-//   after each sentence) and then scrolls up and out with the page as before.
+// (The story paragraphs that scroll in and out do not type: they are already written when they come in.)
 // All the texts of a group type at the same time, each with its own bar; the bar stands still while it
 // types and goes away once its text is typed.
 // An invisible copy of each text keeps it at its full size, and the line breaks are measured on it first,
@@ -189,26 +187,6 @@
   }
   const homeTyped = typedOnHome();
 
-  // A story paragraph types on its own, quickly, with a tiny stop after each sentence
-  const STORY_STEP = 18;       // ms between two steps (a bit slower, so it can be read as it types)
-  const STORY_LETTERS = 2;     // letters typed in each step (6 while it catches up)
-  const STORY_SENTENCE = 180;  // ms more after a full stop, a question mark or an exclamation mark
-  function typeStory(t) {
-    t.started = true;
-    t.el.classList.add("is-typing");
-    (function next() {
-      // once it starts sliding up and out, it catches up (3 times as fast), so it is typed before it leaves
-      const leaving = t.el.getBoundingClientRect().bottom < storyPlace() - 20;
-      const before = t.shown;
-      t.shown = Math.min(t.full.length, t.shown + STORY_LETTERS * (leaving ? 3 : 1));
-      show(t);
-      if (t.shown >= t.full.length) { t.el.classList.remove("is-typing"); t.el.classList.add("is-done"); return; }
-      // a tiny stop if a sentence ended in this step
-      const ended = /[.?!] /.test(t.full.slice(before, t.shown + 1));
-      setTimeout(next, STORY_STEP + (ended && !leaving ? STORY_SENTENCE : 0));
-    })();
-  }
-
   const intro = [...document.querySelectorAll(".lab-intro")].map(prepare);
   // coming from the home page, where these texts had already started typing: they show the letters typed
   // there right away (not only once the fonts are ready), so they never disappear for a moment on the way
@@ -219,9 +197,7 @@
     t.el.classList.add(t.shown < t.full.length ? "is-typing" : "is-done");
   });
   const info = [...document.querySelectorAll(".lab-info")].map(prepare);
-  const story = [...document.querySelectorAll(".lab-text-track .lab-text")].map(prepare);   // every story paragraph
-  story.forEach((t) => t.el.classList.replace("is-waiting", "is-coming"));   // its bar shows while it comes up
-  const all = intro.concat(info, story);
+  const all = intro.concat(info);
   if (!all.length) return;
 
   document.fonts.ready.then(() => {
@@ -240,18 +216,4 @@
   });
   window.addEventListener("resize", () => all.forEach(measure));
 
-  // A story paragraph is in its place once its bottom has come up to where it sticks
-  // (19.91 Figma pixels above the bottom of the screen, see .lab-text in styles.css)
-  function storyPlace() { return window.innerHeight - 19.91 * (document.documentElement.clientWidth / 1440) + 2; }
-  function checkStory() {
-    story.forEach((t) => {
-      if (!t.started && t.el.getBoundingClientRect().bottom <= storyPlace()) typeStory(t);
-    });
-  }
-  if (story.length) {
-    document.fonts.ready.then(() => {
-      checkStory();
-      window.addEventListener("scroll", checkStory, { passive: true });
-    });
-  }
 })();

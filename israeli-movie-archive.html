@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Comme:wght@400&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
-  <link rel="stylesheet" href="styles.css?v=20261129j">
+  <link rel="stylesheet" href="styles.css?v=20261129p">
   <!-- Show the page only once the title is drawn (the marker "page-ready" comes after the scripts) -->
   <link rel="expect" href="#page-ready" blocking="render">
   <!-- The texts that type themselves out stay hidden until type-texts.js is ready to type them
@@ -128,10 +128,10 @@ Website</p>
          While the video stays in the middle of the screen, each paragraph comes up from the bottom, sticks
          there for a while, and is pushed up and out of the top as the next one comes up.
          Only then does the video leave, and only then do the closing texts come in (timing: .archive in styles.css). -->
-    <div class="lab-text-track archive-text" style="--x: 19; --top: var(--a-p1); --next: calc(var(--a-p2) - 19.2 * var(--u)); --w: 202">
+    <div class="lab-text-track archive-text" style="--top: var(--a-p1); --next: calc(var(--a-p2) - 19.2 * var(--u)); --w: 202">
       <p class="lab-text">The original <em>Israeli Movie Archive</em> website Is built for leisure, sorted by genres and holidays, but people come to archives to see history.</p>
     </div>
-    <div class="lab-text-track archive-text" style="--x: 19; --top: var(--a-p2); --next: calc(var(--pile-out) - 19.91 * var(--u)); --w: 202">
+    <div class="lab-text-track archive-text" style="--top: var(--a-p2); --next: calc(var(--pile-out) - 19.91 * var(--u)); --w: 202">
       <p class="lab-text">The homepage is a grid, one row per decade. <strong>The film stays central, with quiet white typography, like looking through a time traveler's lens</strong></p>
     </div>
 
@@ -146,14 +146,14 @@ Website</p>
   <script src="phone.js?v=20261128b"></script>
   <script src="pieces.js?v=20261111a"></script>
   <script src="archive-title.js?v=20261113e"></script>
-  <script src="lab.js?v=20261129e"></script>
+  <script src="lab.js?v=20261129n"></script>
   <script src="contact.js?v=20261128b"></script>
   <script src="fold-count.js?v=20261129c"></script>
   <script src="youtube.js?v=20261129a"></script>
   <script src="page-change.js?v=20261128c"></script>
   <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
   <script src="cursor.js?v=20261127b"></script>
-  <script src="type-texts.js?v=20261129a"></script>
+  <script src="type-texts.js?v=20261129o"></script>
   <!-- The page shows only from here on (see "page-ready" at the top): after every script, so the texts
        under the title are already waiting to be typed and the counter has its number (nothing blinks) -->
   <div id="page-ready"></div>

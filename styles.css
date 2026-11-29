@@ -27,6 +27,10 @@
      on the page itself. */
   --u: calc(100vw / 1440);
 
+  /* The left (and right) line of the project pages, in Figma pixels: the fold counter's numbers, the
+     arrows and the scrolling paragraphs all start on it */
+  --edge-line: 65;
+
   /* Text: 18px in the 1440px frame, growing and shrinking with the stage,
      but never smaller than 12px so it stays readable on phones */
   --text-font-size: max(12px, var(--stage-width) * 18.16 / 1440);
@@ -965,11 +969,11 @@ a.flow-photo:focus-visible {
 }
 
 .fold-count-now {
-  left: calc(65 * var(--u));
+  left: calc(var(--edge-line) * var(--u));
 }
 
 .fold-count-total {
-  right: calc(65 * var(--u));
+  right: calc(var(--edge-line) * var(--u));
 }
 
 /* A number rolls in over the old one (fold-count.js): both lie in the same spot, and only that spot shows */
@@ -1436,8 +1440,7 @@ body.lab-page {
 /* Until type-texts.js has got a text ready to type, it stays hidden (the project pages add "will-type"
    at the very start), so the full text never shows for a moment before it types */
 .will-type .lab-intro:not(.is-prepared),
-.will-type .lab-info:not(.is-prepared),
-.will-type .lab-text-track .lab-text:not(.is-prepared) {
+.will-type .lab-info:not(.is-prepared) {
   visibility: hidden;
 }
 
@@ -1458,11 +1461,6 @@ body.lab-page {
 
 .is-typing .type-bar {
   animation: none;
-}
-
-/* The story paragraphs (.lab-text) are sticky: the typed letters lie on top of the invisible copy */
-.lab-text .type-live {
-  display: block;
 }
 
 /* ----- Hovering a title: the shapes reshape into organic letters (lab.js) ----- */
@@ -1554,6 +1552,15 @@ body.lab-page {
   --text-gap: calc(2 * var(--gap));
   /* a short pause between a picture settling in the middle of the screen and the next one coming up */
   --pause: 20vh;
+  /* THE SMALL PICTURES ON THE RIGHT stick in the same spot on every page: the top right of the screen, 20
+     from the top (like the paragraphs, 20 from the bottom on the left). --side-u: one Figma pixel of them
+     (smaller on a short screen, so the tallest column, Mahshuf's 888, still fits) */
+  --side-u: min(var(--u), calc(100vh / (888 + 60)));
+  --side-top: calc(20 * var(--side-u));
+  /* A paragraph that comes up with the first picture starts this much lower than the picture: the project's
+     small name (bottom left of the first screen) goes up level with the picture's top left corner, and the
+     paragraph comes up under it (the name's one line, 12 × 1.24, plus one empty line, like between paragraphs) */
+  --under-title: calc(max(8px, 12 * var(--u)) * 1.24 + 19.2 * var(--u));
   /* where the paragraphs and side pictures still on the screen at the end let go, so they scroll out together
      with the pile: the pile lets go when the page has scrolled to --stack-end minus half a screen, so a track
      ends half a screen under --stack-end (minus how far its text or picture sticks above the bottom edge) */
@@ -1645,7 +1652,7 @@ body.lab-page {
   /* (like The Israeli Cactus: after a picture, the next thing comes once it has settled in the middle of the
      screen (half a screen + half its height later), plus a short pause. A paragraph comes up together with
      its picture; then the next picture also waits until the paragraph has had time to be read.) */
-  --m-text-1:  var(--m-brain);
+  --m-text-1:  calc(var(--m-brain) + var(--under-title));   /* (under the small name, which goes up with the picture) */
   --m-cover:   calc(var(--m-brain)   + max(50vh + 799 / 2 * var(--u) + var(--pause), var(--text-gap)));
   --m-video-1: calc(var(--m-cover)   + 50vh + 801 / 2 * var(--u) + var(--pause));
   --m-text-2:  var(--m-video-1);
@@ -1740,7 +1747,9 @@ body.lab-page {
   --c-fold-7:  calc(var(--c-fold-6) + var(--c-step));
   --c-fold-8:  calc(var(--c-fold-7) + var(--c-step));
   --c-side:    calc(var(--c-fold-8) + var(--c-step));          /* the picture column (Frame 140) */
-  --c-back:    calc(var(--c-side)   + var(--c-step));
+  /* the column's three pictures (.lab-side-top) come up one at a time and stick at the top right; the back
+     cover starts coming up a pause after the third one has stuck (they stand at 0, 362 and 622) */
+  --c-back:    calc(var(--c-side) + 300vh + 3 * var(--pause) - (60 + 362 + 622) * var(--side-u));
   --c-text-4:  var(--c-back);     /* (the last paragraph with the back cover) */
   /* Where the middle of the pile is when it lets go: the back cover (1059 tall) stays one more gap */
   --stack-end: calc(var(--c-back) + var(--text-gap) + 1059 / 2 * var(--u));
@@ -1780,10 +1789,11 @@ body.lab-page {
 
 /* ----- The story paragraphs (Figma: Averia Serif Libre 12, line height 148%, letter spacing 8%; a column 170 wide
    at x 65, the layout grid's left margin; white with "exclusion", so black on white).
-   Only the last one types itself out (type-texts.js). -----
+   They do not type: they are already written when they come in. -----
    Each paragraph lies in a track (like the pictures). It comes up from the bottom of the screen and
    sticks there, 19.91 above the bottom edge, until the next paragraph comes up and pushes it out.
-   --x, --w: its left edge and width (Figma pixels); --top: where it starts (from the page's chain of places).
+   It starts on the same line as the fold counter and the arrows (--edge-line); --w: its width (Figma
+   pixels); --top: where it starts (from the page's chain of places).
    Its track ends one line before the next paragraph starts (--next), so the next one comes up right under
    it and pushes it up; it keeps scrolling up and out while the new one sticks. The last one's track ends
    where the pile lets go (--pile-out), so it leaves with the pile. The paragraph lies at the END of its
@@ -1794,7 +1804,7 @@ body.lab-page {
   flex-direction: column;
   justify-content: flex-end;
   z-index: 4;                       /* over the book */
-  left: calc(var(--x) * var(--u));
+  left: calc(var(--edge-line) * var(--u));   /* lined up with the counter's numbers and the arrows */
   top: var(--top);
   height: calc(var(--next) - var(--top));
   mix-blend-mode: exclusion;        /* white text: black on white, inverted over the pictures */
@@ -1848,28 +1858,34 @@ body.lab-page {
   object-fit: cover;
 }
 
-/* Small pictures that stop level with the top of the picture they come up with (Mahshuf): they come up
-   together with it (the same --top) and stop where its top stops (--dy lower, in Figma pixels, shrunk with
-   the picture when it is drawn smaller to fit the screen). They stay with the pile and leave with it.
-   --pic-h: the picture's height, --side-h: the small picture's height (Figma pixels, at 204 wide). */
+/* The small pictures on the right (Mahshuf, The Memory Lab, The Israeli Cactus).
+   They all stick in the same spot on every page: the top right of the screen (--side-top); a series stands
+   one under the other, like the column in Figma (--at: how far below the first one, in Figma pixels).
+   They wait until their picture has come up and settled (--settled: how far the page has scrolled then;
+   from --top and --pic-h, the picture's start and height, or set by the page); then, a pause later, they come
+   up from the bottom of the screen one at a time, each sticking in its place before the next one comes:
+   --n: how many come before it in its series, --at-sum: their --at added up.
+   --side-w, --side-h: its size (Figma pixels). */
 .lab-side-track.lab-side-top {
-  --pic-fit: min(calc(var(--pic-h) * var(--u)), 92vh);
-  --below: calc(var(--pic-fit) * var(--dy, 0) / var(--pic-h));   /* how far below the picture's top */
-  --stick: calc(50vh - var(--pic-fit) / 2 + var(--below));
+  --settled: calc(var(--top) - 50vh + min(calc(var(--pic-h) * var(--u)), 92vh) / 2);
+  --stick: calc(var(--side-top) + var(--at, 0) * var(--side-u));   /* where it stops on the screen */
+  /* --enter: how far the page has scrolled when it starts coming up from the bottom of the screen: a pause
+     after its picture has settled, and after each one before it has come up (a screen minus where it stops)
+     and stuck, a pause later */
+  --enter: calc(var(--settled) + var(--pause) + var(--n, 0) * (100vh + var(--pause))
+    - (20 * var(--n, 0) + var(--at-sum, 0)) * var(--side-u));
   justify-content: flex-start;
-  top: calc(var(--top) + var(--below));   /* (so it moves with the picture as one) */
+  top: calc(var(--enter) + 100vh);   /* (it shows at the bottom of the screen at --enter) */
   /* --release: how far the page has scrolled when it lets go: when the next small pictures come up and push
-     it out (set in the HTML), or else together with the pile (the pile lets go at --stack-end minus half a
+     it out (the page sets it), or else together with the pile (the pile lets go at --stack-end minus half a
      screen) */
-  height: calc(var(--release, calc(var(--stack-end) - 50vh)) + var(--stick) + var(--pic-fit) * var(--side-h) / var(--pic-h) - var(--top) - var(--below));
+  height: calc(var(--release, calc(var(--stack-end) - 50vh)) + var(--stick) + var(--side-h) * var(--side-u) - var(--enter) - 100vh);
 }
 
-/* (drawn smaller with its picture when the picture is drawn smaller to fit the screen, so the small pictures
-   keep their places beside it, like in Figma, and never run into each other) */
 .lab-side-top .lab-side {
   top: var(--stick);
   bottom: auto;
-  width: calc(var(--pic-fit) * 204 / var(--pic-h));
+  width: calc(var(--side-w, 204) * var(--side-u));
 }
 
 /* The last paragraph does not stick: it scrolls straight up and out, before the pile of pictures leaves */
@@ -1924,7 +1940,7 @@ body.lab-page {
      scrolling, then the next one comes up and pushes it up and out.
      --a-p1, --a-p2: where each paragraph's place starts; each place is the paragraph's height
      (Figma pixels: 9, 10 and 5 lines of 17.76, as they wrap on the page) plus the hold. */
-  --a-p1: var(--a-video);   /* (the first paragraph comes up together with the video, like in Figma) */
+  --a-p1: calc(var(--a-video) + var(--under-title));   /* (the first paragraph comes up with the video, under the small name) */
   --a-p2: calc(var(--a-p1) + var(--text-gap));
   --a-text-next: calc(var(--a-p2) + var(--text-gap));
   /* 4. Once the last paragraph has left the top (plus a short pause, 250), the video lets go and scrolls
@@ -2008,9 +2024,16 @@ body.lab-page {
      The small pictures on the right come up together with their picture; its paragraph comes right after
      it; after a paragraph the next picture waits a text-gap (time to read it while it types). */
   --after-bottles: calc(50vh + min(852 * var(--u), 92vh) / 2 + var(--pause));
-  --after-banners: calc(50vh + min(628 * var(--u), 92vh) / 2 + var(--pause));
-  --after-phone:   calc(50vh + min(1031 * var(--u), 92vh) / 2 + var(--pause));
-  --after-bag:     calc(50vh + min(1025 * var(--u), 92vh) / 2 + var(--pause));
+  /* a picture with small pictures beside it: it settles, then (a pause later each) its small pictures come
+     up one by one from the bottom of the screen and stick at the top right (.lab-side-top); the next picture
+     starts coming up a pause after the last one has stuck. (n small pictures, at --at 0, a, b…:
+     -50vh + half the picture + (n + 1) × (a screen + a pause) - (20 × n + 0 + a + b…) small-picture pixels) */
+  --f-banners: min(628 * var(--u), 92vh);
+  --f-phone:   min(1031 * var(--u), 92vh);
+  --f-bag:     min(1025 * var(--u), 92vh);
+  --after-banners: calc(150vh + var(--f-banners) / 2 + 2 * var(--pause) - 20 * var(--side-u));            /* one */
+  --after-phone:   calc(350vh + var(--f-phone) / 2 + 4 * var(--pause) - (60 + 304 + 585) * var(--side-u));   /* three, at 0, 304, 585 */
+  --after-bag:     calc(150vh + var(--f-bag) / 2 + 2 * var(--pause) - 20 * var(--side-u));                /* one */
   --after-spin:    calc(50vh + min(643 * var(--u), 92vh) / 2 + var(--pause));
   --after-package: calc(50vh + min(879 * var(--u), 92vh) / 2 + var(--pause));
   --after-witch:   calc(50vh + min(325 * var(--u), 92vh) / 2 + var(--pause));
@@ -2018,7 +2041,7 @@ body.lab-page {
   --h-bottles:  calc(100vh + var(--intro-out, 0px));   /* once the texts under the title have scrolled out */
   /* each paragraph comes up together with its picture; the next picture waits until the picture has
      settled (plus the pause) and the paragraph has had time to be read: whichever is longer */
-  --h-text-1:   var(--h-bottles);
+  --h-text-1:   calc(var(--h-bottles) + var(--under-title));   /* (under the small name, which goes up with the picture) */
   --h-banners:  calc(var(--h-bottles) + max(var(--after-bottles), var(--text-gap)));
   --h-text-2:   var(--h-banners);
   --h-phone:    calc(var(--h-banners) + max(var(--after-banners), var(--text-gap)));
@@ -2033,6 +2056,10 @@ body.lab-page {
   --h-magazine: calc(var(--h-poster) + var(--after-poster));
   /* the pile lets go once the magazine has settled and stayed half a screen */
   --stack-end: calc(var(--h-magazine) + min(823 * var(--u), 92vh) / 2 + 50vh);
+  /* the small pictures beside a picture are pushed out by the next ones: they let go when the first of the
+     next ones (coming up from the bottom of the screen) reaches 56 under the lowest of them */
+  --banners-out: calc(var(--h-phone) + 50vh + var(--f-phone) / 2 + var(--pause) - (20 + 230 + 56) * var(--side-u));   /* (Chuckie: 230 tall) */
+  --phone-out:   calc(var(--h-bag) + 50vh + var(--f-bag) / 2 + var(--pause) - (20 + 887.5 + 56) * var(--side-u));     /* (the three: 887.5) */
 }
 
 /* each group: its place across (centred where Figma has it), its turn in the pile (--n) */
@@ -2085,32 +2112,28 @@ body.lab-page {
   --pile-h: 540;               /* the video (960 wide, 16:9) */
   /* 1. The video comes up over the title once the texts on the first screen have scrolled out */
   --m-video: calc(100vh + var(--intro-out, 0px));
-  /* 2. While it stays, the three pictures on the right come up one after the other (every --m-step), and stay;
-     then all of them let go */
-  /* (like The Israeli Cactus: each one comes once the one before has settled, plus a short pause; the last
-     one is in place once its top reaches its place (--m-col-top); one gap later all let go) */
-  --m-step: calc(50vh + 270 * var(--u) + var(--pause));
-  --m-in: calc(var(--m-video) + 50vh + 270 * var(--u) + var(--pause));
-  --stack-end: calc(var(--m-in) + 2 * var(--m-step) + 270 * var(--u) + var(--gap));
-  /* the column of pictures: 746 tall in Figma (170, 201 and 263, 56 apart), here 150/202 of that (to make
-     room for the bigger video), its middle in the middle of the screen */
-  --m-col-top: calc(50vh - 270 * var(--u));   /* (as tall as the video, 540: level with its top and bottom) */
+  /* 2. Once it has settled (--m-settled), the three pictures on the right come up one after the other, a pause
+     apart, and stick at the top right like on every page (they stand at 0, 226 and 483 in the column);
+     a gap after the last one has stuck, all of them let go */
+  --m-settled: calc(var(--m-video) - 50vh + 270 * var(--u));
+  --stack-end: calc(var(--m-settled) + 3 * var(--pause) + 300vh - (60 + 226 + 483) * var(--side-u) + 50vh + var(--gap));
 }
 
-/* The pictures on the right (Figma Frame 222: 202 wide, tops 0, 226 and 483 in the column; here 150 wide).
-   Each has its own track: it scrolls up from the bottom and sticks at its place (--at, its top on the screen)
-   once the page has scrolled to its turn (--n: 0, 1, 2); all of them let go together, when the video does. */
+/* The pictures on the right (Figma Frame 222: x 1219, 202 wide, tops 0, 226 and 483 in the column).
+   Each has its own track: it comes up from the bottom of the screen in its turn (--n: 0, 1, 2), a pause after
+   the one before has stuck, and sticks at its place at the top right (like .lab-side-top on the other pages);
+   all of them let go together, when the video does. */
 .mea-side-track {
   position: absolute;
   z-index: 4;
-  left: calc(1272 * var(--u));   /* (72 after the video, to the frame's edge like in Figma: x 1421) */
-  width: calc(150 * var(--u));
-  --at: calc(var(--m-col-top) + var(--y) * var(--u));
-  /* (it comes in at the bottom of the screen once the video has stopped, plus its turn: --n steps) */
-  top: calc(var(--m-in) + var(--n) * var(--m-step) + var(--y) * var(--u));
+  left: calc(1219 * var(--u));
+  width: calc(202 * var(--side-u));
+  --at: calc(var(--side-top) + var(--y) * var(--side-u));   /* where it stops on the screen */
+  --enter: calc(var(--m-settled) + var(--pause) + var(--n) * (100vh + var(--pause)) - (20 * var(--n) + var(--y-sum)) * var(--side-u));
+  top: calc(var(--enter) + 100vh);
   /* (it ends where it must, so it leaves exactly when the video lets go: then the page has scrolled to
      --stack-end minus half a screen) */
-  height: calc(var(--stack-end) - 50vh + var(--at) + var(--h) * var(--u) - (var(--m-in) + var(--n) * var(--m-step) + var(--y) * var(--u)));
+  height: calc(var(--stack-end) - 50vh + var(--at) + var(--h) * var(--side-u) - var(--enter) - 100vh);
   pointer-events: none;
 }
 
@@ -2119,7 +2142,7 @@ body.lab-page {
   top: var(--at);
   display: block;
   width: 100%;
-  height: calc(var(--h) * var(--u));
+  height: calc(var(--h) * var(--side-u));
   object-fit: cover;
 }
 
@@ -2129,7 +2152,7 @@ body.lab-page {
   top: var(--at);
   overflow: hidden;
   width: 100%;
-  height: calc(var(--h) * var(--u));
+  height: calc(var(--h) * var(--side-u));
 }
 
 .lab-youtube-frame.is-cover {
@@ -2144,17 +2167,16 @@ body.lab-page {
   aspect-ratio: 202 / 170;
 }
 
-/* (Figma's sizes, 202 wide, scaled to 150: × 0.7426; the gaps between them, 34.6, make the column exactly as
-   tall as the video: the top picture level with its top, the bottom one with its bottom) */
-.mea-side-1 { --n: 0; --y: 0;     --h: 126.2; }
+/* (Figma's sizes: 202 wide; --y: its top in the column, --y-sum: the --y of the ones before it, added up) */
+.mea-side-1 { --n: 0; --y: 0;   --y-sum: 0;   --h: 170; }
 
 /* The dancing man (a video with a white background): only his ink shows, on the page's own background
    ("multiply": white disappears, the dark lines stay) */
 .mea-side-1 {
   mix-blend-mode: multiply;
 }
-.mea-side-2 { --n: 1; --y: 160.8; --h: 149.3; }
-.mea-side-3 { --n: 2; --y: 344.7; --h: 195.3; }
+.mea-side-2 { --n: 1; --y: 226; --y-sum: 0;   --h: 201; }
+.mea-side-3 { --n: 2; --y: 483; --y-sum: 226; --h: 263; }
 
 /* On the phone: after the video, one under the other on the right, as wide as half the screen */
 .is-phone-portrait .lab > .mea-side-track {

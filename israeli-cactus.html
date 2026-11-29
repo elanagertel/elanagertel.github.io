@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Comme:wght@400&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
-  <link rel="stylesheet" href="styles.css?v=20261129j">
+  <link rel="stylesheet" href="styles.css?v=20261129p">
   <!-- Show the page only once the title is drawn (the marker "page-ready" comes after the scripts),
        so coming from the home page the title is simply there, without blinking -->
   <link rel="expect" href="#page-ready" blocking="render">
@@ -120,7 +120,7 @@ InDesign</p>
          --x, --w, --h: where the spread is and how big (Figma pixels); --top: where it starts (the chain of places in styles.css, .cactus). -->
     <!-- The front cover lies under the title (the title inverts over it); the others lie over the title -->
     <div class="lab-track cactus-track cactus-under-title" style="--x: 22; --top: var(--c-cover); --w: 1395; --h: 1059">
-      <img class="lab-media" src="images/cactus-spread-01.webp" alt="The Israeli Cactus: front cover" width="2400" height="1800" loading="lazy">
+      <img class="lab-media" src="images/cactus-spread-01.webp" alt="The Israeli Cactus: front cover" width="2400" height="1800" data-visible-top="400" loading="lazy">
     </div>
     <div class="lab-track cactus-track cactus-fold" style="--x: -4; --top: var(--c-fold-1); --w: 1458; --h: 1057">
       <img class="lab-media" src="images/cactus-spread-02.webp" alt="The Israeli Cactus: spread 1" loading="lazy" width="2400" height="1800">
@@ -158,26 +158,29 @@ InDesign</p>
          while you scroll; the next one pushes it up above itself and they stop there together, like one paragraph (lab.js). The last one scrolls straight out.
          --x, --w: left edge and width (Figma pixels); --top: where it starts (the chain of places in styles.css, .cactus)
          --next: where the next paragraph starts (the last one has the class "lab-text-last" instead) -->
-    <div class="lab-text-track" style="--x: 19; --top: var(--c-text-1); --w: 202; --next: calc(var(--c-text-2) - 19.2 * var(--u))">
+    <div class="lab-text-track" style="--top: var(--c-text-1); --w: 202; --next: calc(var(--c-text-2) - 19.2 * var(--u))">
       <p class="lab-text">I chose research the sabra. <em>I feel very Israeli, Israel is the only home I have, but I don't get the privilege of the title "tzabar", because I was born in America.</em> Early in my research I discovered that <strong>the sabra itself came from America</strong>. That's where the project's question was born: <strong>why did an immigrant plant, become the symbol of the rooted Israeli?</strong>, and what actually makes someone a tzabar?</p>
     </div>
     <!-- (from here each paragraph comes up together with its spread: the same --top) -->
-    <div class="lab-text-track" style="--x: 19; --top: var(--c-text-2); --w: 202; --next: calc(var(--c-text-3) - 19.2 * var(--u))">
+    <div class="lab-text-track" style="--top: var(--c-text-2); --w: 202; --next: calc(var(--c-text-3) - 19.2 * var(--u))">
       <p class="lab-text">My research was both biological and cultural. The sabra spreads quickly, puts down deep roots, grows upward, reproduces easily, and survives a harsh climate with little water. <strong>The more I learned about it, the more I understood that these traits describe the Israeli very precisely</strong>, just not the way we usually think.</p>
     </div>
-    <div class="lab-text-track" style="--x: 19; --top: var(--c-text-3); --w: 202; --next: calc(var(--c-text-4) - 19.2 * var(--u))">
+    <div class="lab-text-track" style="--top: var(--c-text-3); --w: 202; --next: calc(var(--c-text-4) - 19.2 * var(--u))">
       <p class="lab-text">In my opinion, <em>these trates don't necessarily describe only an Israeli who was born here.</em> <strong>A tzabar is someone who puts down roots here and survives the hardship.</strong></p>
     </div>
-    <!-- The pictures on the right (Figma: Frame 140, a column 204 wide, gap 56), after the 8th spread:
-         they come up, stick at the bottom (26 above the bottom edge), and leave when the back cover comes. -->
-    <div class="lab-side-track" style="--x: 1219; --top: var(--c-side); --next: calc(var(--pile-out) - 26 * var(--u)); --bottom: 26">
-      <div class="lab-side">
-        <img src="images/cactus-side-1.webp" alt="Cactus pads with red fruit, colored pencil" style="aspect-ratio: 1024 / 1024" loading="lazy" width="1024" height="1024">
-        <img src="images/cactus-side-2.webp" alt="Pink cactus fruit against a blue sky" style="aspect-ratio: 736 / 624" loading="lazy" width="736" height="624">
-        <img src="images/cactus-side-4.webp" alt="Close-up of ripe cactus fruit" style="aspect-ratio: 534 / 800" loading="lazy" width="534" height="800">
-      </div>
+    <!-- The pictures on the right (Figma: Frame 140, a column 204 wide, 56 apart), after the 8th spread has
+         settled: they come up one at a time from the bottom of the screen and stick at the top right, one under
+         the other (.lab-side-top), and leave with the pile. -->
+    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--c-side); --settled: calc(var(--c-side) - 100vh - var(--pause)); --n: 0; --at: 0; --at-sum: 0; --side-h: 306">
+      <div class="lab-side"><img src="images/cactus-side-4.webp" alt="Close-up of ripe cactus fruit" style="aspect-ratio: 534 / 800" loading="lazy" width="534" height="800"></div>
     </div>
-    <div class="lab-text-track" style="--x: 19; --top: var(--c-text-4); --w: 202; --next: calc(var(--pile-out) - 19.91 * var(--u))">
+    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--c-side); --settled: calc(var(--c-side) - 100vh - var(--pause)); --n: 1; --at: 362; --at-sum: 0; --side-h: 204">
+      <div class="lab-side"><img src="images/cactus-side-1.webp" alt="Cactus pads with red fruit, colored pencil" style="aspect-ratio: 1024 / 1024" loading="lazy" width="1024" height="1024"></div>
+    </div>
+    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--c-side); --settled: calc(var(--c-side) - 100vh - var(--pause)); --n: 2; --at: 622; --at-sum: 362; --side-h: 173">
+      <div class="lab-side"><img src="images/cactus-side-2.webp" alt="Pink cactus fruit against a blue sky" style="aspect-ratio: 736 / 624" loading="lazy" width="736" height="624"></div>
+    </div>
+    <div class="lab-text-track" style="--top: var(--c-text-4); --w: 202; --next: calc(var(--pile-out) - 19.91 * var(--u))">
       <p class="lab-text">The final product is a booklet, <em>I wanted a personal and intimate experience in which the reader moves forward slowly, page after page</em>.</p>
     </div>
 
@@ -192,13 +195,13 @@ InDesign</p>
   <script src="phone.js?v=20261128b"></script>
   <script src="pieces.js?v=20261108h"></script>
   <script src="cactus-title.js?v=20261113e"></script>
-  <script src="lab.js?v=20261129e"></script>
+  <script src="lab.js?v=20261129n"></script>
   <script src="contact.js?v=20261128b"></script>
   <script src="fold-count.js?v=20261129c"></script>
   <script src="page-change.js?v=20261128c"></script>
   <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
   <script src="cursor.js?v=20261127b"></script>
-  <script src="type-texts.js?v=20261129a"></script>
+  <script src="type-texts.js?v=20261129o"></script>
   <!-- The page shows only from here on (see "page-ready" at the top): after every script, so the texts
        under the title are already waiting to be typed and the counter has its number (nothing blinks) -->
   <div id="page-ready"></div>
