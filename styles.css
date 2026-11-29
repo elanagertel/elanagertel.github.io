@@ -3365,7 +3365,7 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
   --side-step: 30svh;
   --slot-w: calc((358 - 2 * 8) / 3 * var(--p));
   position: relative;
-  z-index: 5;   /* (over the pictures and the paragraphs passing under them) */
+  z-index: 2;   /* (under the big pictures: where they overlap, the big picture lies over the small one) */
   left: auto;
   top: auto;
   display: block;
@@ -3379,8 +3379,28 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
   margin-top: calc(65svh + 3 * var(--p));   /* (its picture has slid up and settled first, plus a pause) */
 }
 
-.phone-side-rail {
-  display: contents;   /* (only the phone uses it) */
+.phone-side-rail,
+.phone-text-rail {
+  display: contents;   /* (only the phone uses them) */
+}
+
+/* a paragraph on its rail (phone.js): it keeps its own room in the page; the rail reaches down to where the
+   next paragraph or row of small pictures starts, and the paragraph, at its end, sticks at the bottom of the
+   screen until then */
+.is-phone-portrait .lab > .lab-text-track.has-rail {
+  --text-stay: 0px;
+  position: relative;
+}
+
+.is-phone-portrait .phone-text-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  pointer-events: none;
 }
 
 .is-phone-portrait .phone-side-rail {
@@ -3436,6 +3456,21 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
    on its own for a moment before the black end comes in) */
 .is-phone-portrait .lab.phone-has-media > .lab-footer {
   margin-top: calc(130svh + 225 * var(--p));   /* (phone.js measures it exactly: the black comes right behind the pile) */
+}
+
+/* The pile lets go at the end (phone.js: --let-go, how far the page has scrolled then): the browser moves it
+   up with the scrolling from there, itself, so it never shakes */
+@supports (animation-timeline: scroll()) {
+  .is-phone-portrait .lab.pile-native > :is(.lab-track, .mea-side-track):not(.phone-side) {
+    animation: pile-out linear both;
+    animation-timeline: scroll(root);
+    animation-range: var(--let-go) calc(var(--let-go) + 4000px);
+  }
+}
+
+@keyframes pile-out {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-4000px); }
 }
 
 /* "Next Project" at the bottom right of the black end (like the big version, where it lies under the
@@ -3533,9 +3568,11 @@ html:has(.project-arrive) .phone-menu-button {
   font-size: 12px;
 }
 
-/* (the name stays still while the black comes up and uncovers it, lab.js: what is outside the black is cut off) */
+/* (the name stays still while the black comes up and uncovers it, lab.js: what is outside the black is cut off,
+   also the name, which is fixed on the screen: clip-path cuts off everything outside the black) */
 .is-phone-portrait .lab > .lab-footer {
   overflow: clip;
+  clip-path: inset(0);
 }
 
 .is-phone-portrait .lab-footer .lab-footer-title {

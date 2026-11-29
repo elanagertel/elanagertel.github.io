@@ -112,7 +112,15 @@
       frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       frame.setAttribute("allowfullscreen", "");
       frame.className = "lab-youtube-frame";
-      if (video.zoom) frame.style.scale = video.zoom;
+      // Sharper: YouTube picks how sharp a video it sends by the size of its player, so the player is made
+      // twice as big as its place and drawn at half its size (--zoom times bigger, still centred): it looks
+      // the same, but YouTube sends a sharper video.
+      const zoom = video.zoom || 1;
+      frame.style.transformOrigin = "0 0";
+      if (!cover) {
+        Object.assign(frame.style, { width: "200%", height: "200%" });
+        frame.style.transform = `translate(${-(zoom - 1) * 25}%, ${-(zoom - 1) * 25}%) scale(${0.5 * zoom})`;
+      }
       place.append(frame, still);
       if (DEBUG) {
         still.style.display = "none";
@@ -131,7 +139,9 @@
           const w = place.clientWidth, h = place.clientHeight;
           let fw = w, fh = (w * rh) / rw;
           if (fh < h) { fh = h; fw = (h * rw) / rh; }
-          Object.assign(frame.style, { width: fw + "px", height: fh + "px", left: (w - fw) / 2 + "px", top: (h - fh) / 2 + "px" });
+          // (twice as big, drawn at half its size: see "Sharper" above)
+          Object.assign(frame.style, { width: 2 * fw + "px", height: 2 * fh + "px", left: (w - fw) / 2 + "px", top: (h - fh) / 2 + "px",
+            transform: `scale(${0.5 * zoom})` });
         };
         fit();
         window.addEventListener("resize", fit);

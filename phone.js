@@ -222,9 +222,8 @@
       const item = [...rail.children].find((el) => el.matches(".lab-side, img, .mea-side-box"));
       if (item) item.classList.add("phone-side-item");
     }));
-    // each row: its pictures all the same height, each as wide as its own shape needs, 8 apart, from the
-    // left margin; one height for every row of the page (as tall as fits: a row of three still fits the
-    // width, at most 150 Figma pixels)
+    // each row: its pictures all the same width (a third of the room between the margins, like a row of
+    // three), each as tall as its own shape needs, 8 apart, from the left margin; their bottoms in one line
     const shapeOf = (track) => {
       const item = track.querySelector(".phone-side-item");
       const img = item && (item.matches("img") ? item : item.querySelector("img"));
@@ -235,39 +234,59 @@
       return 200.1 / 168.3;   // (Mea Shearim's dancing figure: a box of its own shape)
     };
     function sizeRows() {
-      const pp = window.innerWidth / 393, room = 358 * pp, gap = 8 * pp;
-      const rowH = Math.min(150 * pp, ...sideGroups.map((group) =>
-        (room - gap * (group.length - 1)) / group.reduce((sum, track) => sum + shapeOf(track), 0)));
-      sideGroups.forEach((group) => {
-        let left = 0;
-        group.forEach((track) => {
-          const width = rowH * shapeOf(track);
-          track.style.setProperty("--item-w", `${width}px`);
-          track.style.setProperty("--item-left", `${left}px`);
-          left += width + gap;
-        });
-      });
+      const pp = window.innerWidth / 393, gap = 8 * pp, width = (358 * pp - 2 * gap) / 3;
+      sideGroups.forEach((group) => group.forEach((track, slot) => {
+        track.style.setProperty("--item-w", `${width}px`);
+        track.style.setProperty("--item-left", `${slot * (width + gap)}px`);
+      }));
     }
     if (sideGroups.length) {
       sizeRows();
       (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(sizeRows);
     }
-    // where each row lets go: where the next row's first picture starts, or the end of the last part
+    // ----- The bottom of the screen: the paragraphs and the rows of small pictures take turns -----
+    // There is room for only one of them there: each one comes up, sticks at the bottom, and stays until the
+    // next one (a paragraph or a row) comes up under it and pushes it up and out. Each paragraph, like each
+    // small picture, lies at the end of a "rail" that reaches down to where the next one starts.
+    const textTracks = parts.map((part) => part.el).filter((el) => el.matches(".lab-text-track"));
+    textTracks.forEach((track) => {
+      const text = track.querySelector(".lab-text");
+      if (!text) return;
+      const rail = document.createElement("div");
+      rail.className = "phone-text-rail";
+      rail.appendChild(text);
+      track.appendChild(rail);
+      track.classList.add("has-rail");
+    });
+    // the turns, in the page's order: a paragraph, or a row of small pictures
+    const turns = [];
+    parts.forEach((part) => {
+      const el = part.el;
+      if (el.matches(".lab-text-track")) turns.push([el]);
+      else if (el.classList.contains("phone-side-first")) turns.push(sideGroups.find((group) => group[0] === el));
+    });
     function placeSideRails() {
       if (!root.classList.contains("is-phone-portrait")) return;
+      // (each paragraph keeps its own room in the page, as before)
+      textTracks.forEach((track) => {
+        const text = track.querySelector(".lab-text");
+        if (text) track.style.height = `${text.offsetHeight}px`;
+      });
       const lastPart = parts[parts.length - 1].el;
-      // (the last row lets go a little before the pile does: window.phoneEnd, below)
+      // (the last one lets go a little before the pile does: window.phoneEnd, below)
       const end = window.phoneEnd ? window.phoneEnd.sidesOut - lab.offsetTop : lastPart.offsetTop + lastPart.offsetHeight;
-      sideGroups.forEach((group, g) => {
-        const letGo = g + 1 < sideGroups.length ? sideGroups[g + 1][0].offsetTop : end;
-        group.forEach((track) => {
-          track.querySelector(".phone-side-rail").style.height = `${Math.max(track.offsetHeight, letGo - track.offsetTop)}px`;
+      turns.forEach((turn, t) => {
+        const letGo = t + 1 < turns.length ? turns[t + 1][0].offsetTop : end;
+        turn.forEach((track) => {
+          const rail = track.querySelector(".phone-side-rail, .phone-text-rail");
+          if (rail) rail.style.height = `${Math.max(track.offsetHeight, letGo - track.offsetTop)}px`;
         });
       });
     }
-    if (sideGroups.length) {
+    if (turns.length) {
       placeSideRails();
       window.addEventListener("load", placeSideRails);
+      document.fonts.ready.then(placeSideRails);
       new ResizeObserver(placeSideRails).observe(lab);
     }
     // ----- The end (like the big version) -----
@@ -289,25 +308,28 @@
       const H = lab.querySelector(".lab-first-track").offsetHeight || window.innerHeight;   // (the screen: 100svh)
       const lastMedia = media[media.length - 1];
       const settled = natural(lastMedia) - (parseFloat(lastMedia.style.top) || 0);   // (when it has stuck)
-      // the last paragraph after it: once its bottom has gone out at the top
-      const texts = parts.map((part) => part.el).filter((el) => el.matches(".lab-text-track"));
-      const lastText = texts.length ? texts[texts.length - 1] : null;
-      const textGone = lastText ? natural(lastText) + lastText.offsetHeight : 0;
-      const letGo = Math.max(settled + 0.5 * H, textGone + 0.1 * H);
+      // (and the last paragraph or row of small pictures has been up a while: it leaves a little before)
+      const lastTurn = turns.length ? turns[turns.length - 1][0] : null;
+      const lastTurnTop = lastTurn ? natural(lastTurn) : 0;
+      const letGo = Math.max(settled + 0.5 * H, lastTurnTop + 0.2 * H);
       window.phoneEnd = { letGo, sidesOut: letGo + 0.6 * H - 20 * (window.innerWidth / 393) };
       // the black end: its top at the bottom of the screen a tenth of a screen after the pile lets go
       endBlack.style.marginTop = "0px";
       const flowTop = natural(endBlack);
       endBlack.style.marginTop = `${Math.max(0, letGo + 1.1 * H - flowTop)}px`;
     }
+    // (browsers that can tie an animation to the scrolling move the pile themselves, in step with it, so it
+    // never shakes: styles.css, --let-go; others get it from here, on every scroll)
+    const NATIVE = window.CSS && CSS.supports("animation-timeline: scroll()");
     const letGoPile = () => {
       if (!window.phoneEnd) return;
+      if (NATIVE) { lab.style.setProperty("--let-go", `${Math.round(window.phoneEnd.letGo)}px`); lab.classList.add("pile-native"); return; }
       const past = Math.max(0, window.scrollY - window.phoneEnd.letGo);
       media.forEach((el) => { el.style.translate = past ? `0 ${-past}px` : ""; });
     };
     if (media.length && endBlack) {
       lab.classList.add("phone-has-media");
-      const replan = () => { planEnd(); if (typeof placeSideRails === "function" && sideGroups.length) placeSideRails(); letGoPile(); };
+      const replan = () => { planEnd(); if (turns.length) placeSideRails(); letGoPile(); };
       window.addEventListener("phone-pictures-placed", replan);
       window.addEventListener("load", replan);
       window.addEventListener("scroll", letGoPile, { passive: true });

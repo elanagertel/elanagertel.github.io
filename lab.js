@@ -171,6 +171,8 @@ if (whiteLayer) {
   const blackParts = () => keepBlack ? [] : document.querySelectorAll(
     "#lab-first > .lab-piece:not(.lab-piece-white), #lab-first > .lab-morph:not(.lab-morph-white)");
   const cutWhite = () => {
+    // (phones held upright: nothing to cut, the black end simply lies over the title)
+    if (document.documentElement.classList.contains("is-phone-portrait")) return;
     const footerTop = footer.getBoundingClientRect().top;
     const cut = footerTop - whiteLayer.getBoundingClientRect().top;
     whiteLayer.style.clipPath = `inset(${Math.max(0, cut)}px 0 0 0)`;
@@ -563,28 +565,21 @@ if (footerTitle && !nextPage) {
     const end = document.querySelector(".lab-footer");
     const shapes = [...footerTitle.querySelectorAll(".lab-piece-white")];
     if (!end || !shapes.length) return;
-    footerTitle.style.transform = "";
-    footerTitle.style.top = "";
+    Object.assign(footerTitle.style, { position: "", left: "", top: "", transform: "", translate: "" });
     const boxes = shapes.map((el) => el.getBoundingClientRect()), e = end.getBoundingClientRect();
     const left = Math.min(...boxes.map((b) => b.left)), right = Math.max(...boxes.map((b) => b.right));
     const top = Math.min(...boxes.map((b) => b.top)), bottom = Math.max(...boxes.map((b) => b.bottom));
     const H = e.height, pp = window.innerWidth / 393;
     const wanted = Math.min(H * 0.375 + 15.3 * pp, H * 0.5 + 20 * pp - 40 - (bottom - top) / 2);
     footerTitle.style.transform = `translate(${window.innerWidth / 2 - (left + right) / 2}px, ${e.top + wanted - (top + bottom) / 2}px)`;
-    revealEndTitle();
-  }
-  // While the black end comes up, the name does not come up with it: it stays still where it will be
-  // (as if it were already there under the page) and the black uncovers it as it rises, like the big
-  // version (the black end cuts off what is outside it, styles.css)
-  function revealEndTitle() {
-    const end = document.querySelector(".lab-footer");
-    if (!end) return;
-    const rise = Math.max(0, end.getBoundingClientRect().top);   // (how far the black still has to come up)
-    footerTitle.style.top = rise ? `${-rise}px` : "";
+    // then it is fixed on the screen in the place it has once the black end has come all the way up; the
+    // black end shows only what lies over it (styles.css: clip-path), so as the black comes up it uncovers
+    // the name, which stands still. (No script moves it while scrolling: on a phone that would make it shake.)
+    const r = footerTitle.getBoundingClientRect();
+    Object.assign(footerTitle.style, { position: "fixed", left: `${r.left}px`, top: `${r.top - e.top}px`, transform: "none", translate: "none" });
   }
   if (upright) {
     (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(placeEndTitle);
-    window.addEventListener("scroll", revealEndTitle, { passive: true });
   }
 
   // (the white title, and the right arrow that stays on the screen, lead to the next project)
