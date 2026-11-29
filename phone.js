@@ -265,22 +265,6 @@
         });
       });
     }
-    // a paragraph stuck at the bottom of the screen stays just above a row of small pictures that is there
-    // (--row-room: how much of the bottom of the screen the row takes, styles.css)
-    const sideItems = [...lab.querySelectorAll(".phone-side-item")];
-    function makeRoom() {
-      const H = window.innerHeight;
-      let room = 0;
-      sideItems.forEach((item) => {
-        const r = item.getBoundingClientRect();
-        if (r.top < H && r.bottom > H * 0.5) room = Math.max(room, H - r.top);
-      });
-      lab.style.setProperty("--row-room", `${Math.round(room)}px`);
-    }
-    if (sideItems.length) {
-      window.addEventListener("scroll", makeRoom, { passive: true });
-      makeRoom();
-    }
     if (sideGroups.length) {
       placeSideRails();
       window.addEventListener("load", placeSideRails);
@@ -457,6 +441,9 @@
           h = w / ratio;
           top = titleMid - h / 2;
         }
+        // (a picture can be drawn smaller on the phone: data-phone-size, a part of its size, still centred)
+        const shrink = parseFloat(track.dataset.phoneSize) || 1;
+        if (shrink !== 1) { w *= shrink; h *= shrink; top = titleMid - h / 2; }
         track.style.top = `${top}px`;
         track.style.height = `${h}px`;
         const holder = pics.length > 1 ? track.querySelector(".lab-side") : pics[0];

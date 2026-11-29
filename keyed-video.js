@@ -19,7 +19,7 @@
 
   // The top of the bottle's pump, where the spout turns, in parts of the frame (the video is 1080 × 1446):
   // [left, top, right, bottom]; and its middle, always there
-  const HEAD = [400 / 1080, 380 / 1446, 720 / 1080, 413 / 1446];
+  const HEAD = [380 / 1080, 365 / 1446, 760 / 1080, 440 / 1446];   // (the spout's tip dips a little lower)
   const HUB = [501 / 1080, 392 / 1446, 575 / 1080, 413 / 1446];
   const BOTTLE_OUTLINE = "images/mahshuf-bottle-mask.png";
 
@@ -103,7 +103,7 @@
         ready = true;
         draw();
       };
-      outline.src = BOTTLE_OUTLINE + "?v=2";
+      outline.src = BOTTLE_OUTLINE + "?v=3";
     }
 
     // (the package's shape: the flood on a small copy of the frame)
