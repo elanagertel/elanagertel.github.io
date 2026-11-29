@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Comme:wght@400&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
-  <link rel="stylesheet" href="styles.css?v=20261127e">
+  <link rel="stylesheet" href="styles.css?v=20261129j">
   <!-- Show the page only once the title is drawn (the marker "page-ready" comes after the scripts),
        so coming from the home page the title is simply there, without blinking -->
   <link rel="expect" href="#page-ready" blocking="render">
@@ -83,15 +83,16 @@
          Figma y in a 1024-high screen, --w: the width. They type themselves out (type-texts.js) and
          scroll away with the page. -->
     <p class="lab-intro lab-intro-bold lab-intro-italic" style="--x: 65; --y: 876; --w: 145">The Memory Lab&nbsp; /</p>
-    <p class="lab-intro" style="--x: 329; --y: 846; --w: 118">2025</p>
+    <p class="lab-intro" style="--x: 329; --y: 846; --w: 118">2026</p>
     <p class="lab-intro" style="--x: 328; --y: 880; --w: 188">Bezalel -
 Academy of Art and Design
 Science Illustration -
 Amit Trainin</p>
-    <p class="lab-intro lab-intro-bold" style="--x: 591; --y: 876; --w: 113">Illustrated Art
+    <p class="lab-intro lab-intro-bold" style="--x: 591; --y: 876; --w: 149">Graphic Illustrations
+Procreate
 InDesign</p>
-    <p class="lab-intro" style="--x: 986; --y: 849; --w: 351">This will be the the brief</p>
-    <p class="lab-intro lab-intro-bold" style="--x: 986; --y: 876; --w: 351">This will be the solution</p>
+    <p class="lab-intro" style="--x: 986; --y: 849; --w: 351">Communicate a brain science Labs research to the general public</p>
+    <p class="lab-intro lab-intro-bold" style="--x: 986; --y: 876; --w: 389">A series of a poster and two animations comunicating the research done by the Human Memory Lab of Dr. Aya Ben Yaakov</p>
 
     <!-- The bar at the top, on every page, fixed while scrolling (Figma: "MacBook Pro 16' - 83", y 19).
          Hovering "Contact me" types out the contact details next to it (contact.js). -->
@@ -131,22 +132,30 @@ InDesign</p>
 
     <!-- The story, in paragraphs (same rules as on The Israeli Cactus page, see .lab-text-track):
          white with "exclusion", so black on the white page and inverted over the pictures.
-         Each one comes up and sticks at the bottom left of the screen until the next one pushes it out;
+         Each one comes up and sticks at the bottom left of the screen; the next one pushes it up above itself and they stop together, like one paragraph (lab.js);
          the last one scrolls straight out, before the pictures leave.
          --top and --next: where it and the next paragraph start (the chain of places in styles.css, .memory). -->
-    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-1); --w: 202; --next: var(--m-text-2)">
-      <p class="lab-text">In a scientific illustration course at Bezalel, I was paired with Dr. Aya Ben-Yakov's Human Memory Lab at ELSC. They test two theories: does an experience become memory continuously, like a film, or all at once, like frames? The poster asks one question: what actually happens in there?</p>
+    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-1); --w: 202; --next: calc(var(--m-text-2) - 19.2 * var(--u))">
+      <p class="lab-text">The Memory lab tests two theories: <em>does every experience become a memory continuously, like a film, or does the brain pause and turn a whole sequence into memory at once, like frames?</em> My task was to communicate that tension. The poster asks one main question: <strong>what actually happens in there?</strong></p>
     </div>
-    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-2); --w: 202; --next: var(--m-text-3)">
-      <p class="lab-text">After many articles and talks, I found my metaphor: chocolate soufflé. One batter split into ramekins, or each ramekin baked on its own. The oven is the brain, and every vessel is different, like every memory.</p>
+    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-2); --w: 202; --next: calc(var(--m-text-3) - 19.2 * var(--u))">
+      <p class="lab-text">I talked with Dr. Ben-Yakov and read many articles, <strong>most of my time went into finding the right metaphor</strong>. <em>I had an idea: chocolate soufflé. Either one big batter divided into ramekins, or each ramekin made separately and baked in its own time.</em> The oven is the brain.</p>
     </div>
-    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-3); --w: 202; --next: var(--m-text-4)">
-      <p class="lab-text">A second animation shows that connected experiences are remembered in order, while unconnected ones get mixed up: two necklaces fall, and only the beads on a string keep their place. I chose watercolor, watery and fading, like memory.</p>
+    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-3); --w: 202; --next: calc(var(--m-text-4) - 19.2 * var(--u))">
+      <p class="lab-text"><strong>This second animation shows that connected experiences are remembered in order, while unconnected ones get mixed up in memory.</strong> Two necklaces fall into a pile, but only the beads on a string keep their place.</p>
     </div>
-    <div class="lab-text-track lab-text-last" style="--x: 19; --top: var(--m-text-4); --w: 202">
-      <p class="lab-text">Outcome and reflection<br>
-        Image before: the poster and both animations together.<br>
-        People were struck by such simple metaphors for such complex science. It was shown at a university exhibition and hung in the school. Next time, I'd make the necklace animation clear on its own.</p>
+    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-4); --w: 202; --next: calc(var(--m-text-5) - 19.2 * var(--u))">
+      <p class="lab-text">I chose watercolor because it's fading, like memory, and simple objects everyone can understand.</p>
+    </div>
+    <div class="lab-text-track" style="--x: 19; --top: var(--m-text-5); --w: 212; --next: calc(var(--pile-out) - 19.91 * var(--u))">
+      <p class="lab-text">People loved the work and were especially excited by <strong>how accurately I distilled complex science into simple metaphors</strong>. The project was proudly featured in a Weizmann Institute of Science exhibition. <em>Next time, I'd make the necklace animation completely clear without my text explanation at all.</em></p>
+    </div>
+    <!-- The picture on the right of the last paragraph (Figma: x 1219, 203 × 246): it comes up with the
+         paragraph, sticks at the bottom beside it, and leaves with it (.lab-side-track) -->
+    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--m-text-5); --pic-h: 478; --dy: 0; --side-h: 247.2">
+      <div class="lab-side">
+        <img class="memory-side" src="images/lab-memory-side.webp" alt="The poster and both animations together" width="1200" height="799" style="aspect-ratio: 203 / 246" loading="lazy">
+      </div>
     </div>
 
     <!-- The black end of the page: the white title lies on it (the details are under the title on the first screen) -->
@@ -156,17 +165,17 @@ InDesign</p>
 
   <!-- Phones: the rotate prompt and the tap effects (first, so the other scripts can use them) -->
   <script src="mobile.js?v=20261125a"></script>
-  <script src="phone.js?v=20261127a"></script>
+  <script src="phone.js?v=20261128b"></script>
   <script src="pieces.js?v=20261108h"></script>
   <script src="lab-organic.js?v=20261113e"></script>
-  <script src="lab.js?v=20261126a"></script>
-  <script src="contact.js?v=20261204a"></script>
-  <script src="fold-count.js?v=20261127a"></script>
-  <script src="youtube.js?v=20261126h"></script>
-  <script src="page-change.js?v=20261127b"></script>
+  <script src="lab.js?v=20261129e"></script>
+  <script src="contact.js?v=20261128b"></script>
+  <script src="fold-count.js?v=20261129c"></script>
+  <script src="youtube.js?v=20261129a"></script>
+  <script src="page-change.js?v=20261128c"></script>
   <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
-  <script src="cursor.js?v=20261205c"></script>
-  <script src="type-texts.js?v=20261201c"></script>
+  <script src="cursor.js?v=20261127b"></script>
+  <script src="type-texts.js?v=20261129a"></script>
   <!-- The page shows only from here on (see "page-ready" at the top): after every script, so the texts
        under the title are already waiting to be typed and the counter has its number (nothing blinks) -->
   <div id="page-ready"></div>

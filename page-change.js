@@ -3,7 +3,7 @@
 // everything on the screen (the shapes, the texts, the pictures) slide out through the nearest edge of
 // the screen, straight left, right, up or down (like the shapes always move on the site). Then the new
 // page opens, and its shapes and pictures slide in from the nearest edge to their places.
-// The bar at the top is on every page, so it stays where it is.
+// The bar at the top is on every page: it stays where it is, except on the way home (it slides out too).
 // The home page: home.js calls window.pageChange.slideIn() when the gallery is shown.
 // The About page: its shapes slide in right away (this file is loaded after about.js).
 // A project page reached with an arrow: its title slides in the same way (this file is loaded after lab.js).
@@ -22,7 +22,7 @@
   // texts; and on a project page a copy of the project's number under the title)
   const THINGS = {
     home: ".flow-piece, .flow-photo, .flow-name, .flow-year, .phone-piece, .phone-flow-photo, .phone-grid-text",
-    project: ".lab-piece, .lab-intro, .lab-media, .lab-text, .lab-info, .lab-footer-text",
+    project: ".lab-piece, .lab-intro, .lab-media, .lab-text, .lab-info, .lab-footer-text, .lab > .project-arrow, .lab > .fold-count",
     about: ".about-piece, .about-photo, .about-text, .about-bio",
   };
 
@@ -134,7 +134,9 @@
       // rest (lab.js, about.js); the cursor is the square again
       if (window.resetOrganic) window.resetOrganic();
       if (window.squareCursor) window.squareCursor.organic(false);
-      const things = [...document.querySelectorAll(THINGS[PAGE])].filter(onScreen);
+      // going home: the bar at the top slides out too (the home page types it back in, home.js / phone.js)
+      const NAV = ".site-nav-item, .phone-name";
+      const things = [...document.querySelectorAll(THINGS[PAGE] + (page === "home" ? ", " + NAV : ""))].filter(onScreen);
       things.forEach((el) => slide(el, [0, 0], wayOut(el), delayOf(el)));
       try { sessionStorage.setItem(KEY, JSON.stringify({ page, at: Date.now() })); } catch (e) {}
       setTimeout(() => { window.location.href = link.href; }, SLIDE + SPREAD + 50);

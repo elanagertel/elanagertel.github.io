@@ -145,9 +145,29 @@
   shape.style.transformOrigin = `${BOX / 2}px ${BOX / 2}px`;
   shape.style.transition = reduced ? "none" : "scale 250ms cubic-bezier(0.65, 0, 0.35, 1)";
 
+  // Over anything that can be clicked (a link, a button, a picture that opens a project, the arrows,
+  // "Contact me"…) the cursor is the smaller square. (The whole first screen of a project page is a button
+  // that scrolls down: it does not count, or the cursor would always be small there.)
+  const CLICKABLE = "a[href], button:not(.lab-first-screen), [role='button'], .flow-photo, .project-arrow, .flow-contact, .flow-contact-line, .site-nav-item, label, select, summary";
+  let onClickable = false, checking = false;
+  // what is under the mouse right now (also when something moves under a still mouse, like the arrows
+  // sliding out and back in while scrolling): checked on every move of the mouse and every scroll
+  function checkClickable() {
+    checking = false;
+    const under = mouse[0] < 0 ? null : document.elementFromPoint(mouse[0], mouse[1]);
+    const now = !!(under && under.closest && under.closest(CLICKABLE));
+    if (now === onClickable) return;
+    onClickable = now;
+    shape.style.scale = now ? String(SMALL_SQUARE) : "";
+  }
+  const checkSoon = () => { if (!checking) { checking = true; requestAnimationFrame(checkClickable); } };
+  document.addEventListener("mousemove", checkSoon);
+  window.addEventListener("scroll", checkSoon, { passive: true });
+  document.addEventListener("mouseover", checkSoon);
+
   window.squareCursor = {
     // true: shrink into the smaller square; false: back to the normal size
-    small(on) { shape.style.scale = on ? String(SMALL_SQUARE) : ""; },
+    small(on) { shape.style.scale = on || onClickable ? String(SMALL_SQUARE) : ""; },
     // true: ooze into a blob (with a letter turning organic); false: back into the square
     organic(on) {
       if (on && t === 0) newShape();

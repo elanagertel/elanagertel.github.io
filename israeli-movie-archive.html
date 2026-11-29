@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Comme:wght@400&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
-  <link rel="stylesheet" href="styles.css?v=20261127e">
+  <link rel="stylesheet" href="styles.css?v=20261129j">
   <!-- Show the page only once the title is drawn (the marker "page-ready" comes after the scripts) -->
   <link rel="expect" href="#page-ready" blocking="render">
   <!-- The texts that type themselves out stay hidden until type-texts.js is ready to type them
@@ -83,16 +83,17 @@
     <!-- Under the title on the first screen (Figma: "MacBook Pro 16' - 83", Helvetica 15.5). --y: the
          Figma y in a 1024-high screen, --w: the width. They type themselves out (type-texts.js) and
          scroll away with the page. -->
-    <p class="lab-intro lab-intro-bold lab-intro-italic" style="--x: 65; --y: 876; --w: 145">Israeli Movie Archive&nbsp; /</p>
-    <p class="lab-intro" style="--x: 329; --y: 846; --w: 118">2023</p>
+    <p class="lab-intro lab-intro-bold lab-intro-italic" style="--x: 65; --y: 876; --w: 145">The Israeli Movie Archive&nbsp; /</p>
+    <p class="lab-intro" style="--x: 329; --y: 846; --w: 118">2026</p>
     <p class="lab-intro" style="--x: 328; --y: 880; --w: 188">Bezalel -
 Academy of Art and Design
-Science Illustration -
-Amit Trainin</p>
-    <p class="lab-intro lab-intro-bold" style="--x: 591; --y: 876; --w: 113">Illustrated art
-Indesign Typography</p>
-    <p class="lab-intro" style="--x: 986; --y: 849; --w: 351">choose a plant and research it.</p>
-    <p class="lab-intro lab-intro-bold" style="--x: 986; --y: 876; --w: 351">An illustrated book centered on cactus forms and symbols in Israel, combining botanical artwork with Hebrew text.</p>
+Index -
+Maayan Levinsky</p>
+    <p class="lab-intro lab-intro-bold" style="--x: 591; --y: 876; --w: 113">Figma Prototype
+UI / UX
+Website</p>
+    <p class="lab-intro" style="--x: 986; --y: 849; --w: 351">Create a new Index Website for the Israeli Movie Archive</p>
+    <p class="lab-intro lab-intro-bold" style="--x: 986; --y: 876; --w: 366">A “historical witness” experience of the Israeli movie archives</p>
 
     <!-- The bar at the top, on every page, fixed while scrolling (Figma: "MacBook Pro 16' - 83", y 19).
          Hovering "Contact me" types out the contact details next to it (contact.js). -->
@@ -122,22 +123,16 @@ Indesign Typography</p>
       <div class="lab-media lab-youtube" data-video="1"></div>
     </div>
 
-    <!-- The story (Figma: the text in Frame 93, x 65, 167 wide, Averia Serif Libre 12), in four paragraphs:
+    <!-- The story (Figma: the text in Frame 93, x 65, 167 wide, Averia Serif Libre 12), in two paragraphs (the first comes up together with the video):
          white text on the black, like the paragraphs on the other project pages.
          While the video stays in the middle of the screen, each paragraph comes up from the bottom, sticks
          there for a while, and is pushed up and out of the top as the next one comes up.
          Only then does the video leave, and only then do the closing texts come in (timing: .archive in styles.css). -->
-    <div class="lab-text-track archive-text" style="--x: 19; --top: var(--a-p1); --next: var(--a-p2); --w: 202">
-      <p class="lab-text">In an Index course at Bezalel, I redesigned the Cinematheque's Israeli Film Archive. It's sorted by genres and holidays, but people come to archives to research history.</p>
+    <div class="lab-text-track archive-text" style="--x: 19; --top: var(--a-p1); --next: calc(var(--a-p2) - 19.2 * var(--u)); --w: 202">
+      <p class="lab-text">The original <em>Israeli Movie Archive</em> website Is built for leisure, sorted by genres and holidays, but people come to archives to see history.</p>
     </div>
-    <div class="lab-text-track archive-text" style="--x: 19; --top: var(--a-p2); --next: var(--a-p3); --w: 202">
-      <p class="lab-text">I couldn't reach Mea Shearim footage from specific years, and friends had the same problem, so years became the backbone.</p>
-    </div>
-    <div class="lab-text-track archive-text" style="--x: 19; --top: var(--a-p3); --next: var(--a-p4); --w: 202">
-      <p class="lab-text">The homepage is a grid, one row per decade. The film stays central, like a time traveler's lens, with quiet white type and hierarchy built from blinking and opacity.</p>
-    </div>
-    <div class="lab-text-track archive-text" style="--x: 19; --top: var(--a-p4); --next: var(--a-text-next); --w: 202">
-      <p class="lab-text">My lecturer said it feels like being a living witness to past years. Next time, I'd add filtering inside each year.</p>
+    <div class="lab-text-track archive-text" style="--x: 19; --top: var(--a-p2); --next: calc(var(--pile-out) - 19.91 * var(--u)); --w: 202">
+      <p class="lab-text">The homepage is a grid, one row per decade. <strong>The film stays central, with quiet white typography, like looking through a time traveler's lens</strong></p>
     </div>
 
     <!-- The black end of the page: the project details (Figma still has the cactus text here) -->
@@ -148,17 +143,17 @@ Indesign Typography</p>
   <!-- The title (its shapes and organic letters) first, then the code that draws it -->
   <!-- Phones: the rotate prompt and the tap effects (first, so the other scripts can use them) -->
   <script src="mobile.js?v=20261125a"></script>
-  <script src="phone.js?v=20261127a"></script>
+  <script src="phone.js?v=20261128b"></script>
   <script src="pieces.js?v=20261111a"></script>
   <script src="archive-title.js?v=20261113e"></script>
-  <script src="lab.js?v=20261126a"></script>
-  <script src="contact.js?v=20261204a"></script>
-  <script src="fold-count.js?v=20261127a"></script>
-  <script src="youtube.js?v=20261126h"></script>
-  <script src="page-change.js?v=20261127b"></script>
+  <script src="lab.js?v=20261129e"></script>
+  <script src="contact.js?v=20261128b"></script>
+  <script src="fold-count.js?v=20261129c"></script>
+  <script src="youtube.js?v=20261129a"></script>
+  <script src="page-change.js?v=20261128c"></script>
   <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
-  <script src="cursor.js?v=20261205c"></script>
-  <script src="type-texts.js?v=20261201c"></script>
+  <script src="cursor.js?v=20261127b"></script>
+  <script src="type-texts.js?v=20261129a"></script>
   <!-- The page shows only from here on (see "page-ready" at the top): after every script, so the texts
        under the title are already waiting to be typed and the counter has its number (nothing blinks) -->
   <div id="page-ready"></div>

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Comme:wght@400&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
-  <link rel="stylesheet" href="styles.css?v=20261127e">
+  <link rel="stylesheet" href="styles.css?v=20261129j">
   <!-- Show the page only once the title is drawn (the marker "page-ready" comes after the scripts),
        so coming from the home page the title is simply there, without blinking -->
   <link rel="expect" href="#page-ready" blocking="render">
@@ -85,15 +85,15 @@
          Figma y in a 1024-high screen, --w: the width. They type themselves out (type-texts.js) and
          scroll away with the page. -->
     <p class="lab-intro lab-intro-bold lab-intro-italic" style="--x: 65; --y: 876; --w: 145">The Israeli Cactus&nbsp; /</p>
-    <p class="lab-intro" style="--x: 329; --y: 846; --w: 118">2023</p>
+    <p class="lab-intro" style="--x: 329; --y: 846; --w: 118">2026</p>
     <p class="lab-intro" style="--x: 328; --y: 880; --w: 188">Bezalel -
 Academy of Art and Design
 Science Illustration -
 Amit Trainin</p>
-    <p class="lab-intro lab-intro-bold" style="--x: 591; --y: 876; --w: 113">Illustrated art
-Indesign Typography</p>
-    <p class="lab-intro" style="--x: 986; --y: 849; --w: 351">choose a plant and research it.</p>
-    <p class="lab-intro lab-intro-bold" style="--x: 986; --y: 876; --w: 351">An illustrated book centered on cactus forms and symbols in Israel, combining botanical artwork with Hebrew text.</p>
+    <p class="lab-intro lab-intro-bold" style="--x: 591; --y: 876; --w: 113">Graphic Illustration
+InDesign</p>
+    <p class="lab-intro" style="--x: 986; --y: 849; --w: 351">Choose a plant and research in</p>
+    <p class="lab-intro lab-intro-bold" style="--x: 986; --y: 876; --w: 372">A biological and cultural research of the plant and tern “Sabra”</p>
 
     <!-- The bar at the top, on every page, fixed while scrolling (Figma: "MacBook Pro 16' - 83", y 19).
          Hovering "Contact me" types out the contact details next to it (contact.js). -->
@@ -155,31 +155,30 @@ Indesign Typography</p>
 
     <!-- The story, in paragraphs (Figma: white with "exclusion", so they show black on the white
          page and inverted over the book). Each one comes up and sticks at the bottom left of the screen
-         while you scroll, until the next one comes up and pushes it out. The last one scrolls straight out.
+         while you scroll; the next one pushes it up above itself and they stop there together, like one paragraph (lab.js). The last one scrolls straight out.
          --x, --w: left edge and width (Figma pixels); --top: where it starts (the chain of places in styles.css, .cactus)
          --next: where the next paragraph starts (the last one has the class "lab-text-last" instead) -->
-    <div class="lab-text-track" style="--x: 19; --top: var(--c-text-1); --w: 202; --next: var(--c-text-2)">
-      <p class="lab-text">In a scientific illustration course, I chose the sabra. Israel is my only home, but I'm not called a "tzabar", because I was born in America. Then I found out the sabra came from America too. So why did an immigrant plant become the symbol of the rooted Israeli?</p>
+    <div class="lab-text-track" style="--x: 19; --top: var(--c-text-1); --w: 202; --next: calc(var(--c-text-2) - 19.2 * var(--u))">
+      <p class="lab-text">I chose research the sabra. <em>I feel very Israeli, Israel is the only home I have, but I don't get the privilege of the title "tzabar", because I was born in America.</em> Early in my research I discovered that <strong>the sabra itself came from America</strong>. That's where the project's question was born: <strong>why did an immigrant plant, become the symbol of the rooted Israeli?</strong>, and what actually makes someone a tzabar?</p>
     </div>
-    <div class="lab-text-track" style="--x: 19; --top: var(--c-text-2); --w: 202; --next: var(--c-text-3)">
-      <p class="lab-text">The sabra spreads fast, roots deep and survives with little water. A tzabar isn't someone born here, but someone who puts down roots and survives the hardship. Suddenly I was the most tzabar of all.</p>
+    <!-- (from here each paragraph comes up together with its spread: the same --top) -->
+    <div class="lab-text-track" style="--x: 19; --top: var(--c-text-2); --w: 202; --next: calc(var(--c-text-3) - 19.2 * var(--u))">
+      <p class="lab-text">My research was both biological and cultural. The sabra spreads quickly, puts down deep roots, grows upward, reproduces easily, and survives a harsh climate with little water. <strong>The more I learned about it, the more I understood that these traits describe the Israeli very precisely</strong>, just not the way we usually think.</p>
     </div>
-    <div class="lab-text-track" style="--x: 19; --top: var(--c-text-3); --w: 202; --next: var(--c-text-4)">
-      <p class="lab-text">I chose the David font, spiky and round like the cactus, and colored pencil on black: vivid color with a dry feel, where hardship meets vitality. Watercolor was too romantic, pen too clean, chalk too forced.</p>
+    <div class="lab-text-track" style="--x: 19; --top: var(--c-text-3); --w: 202; --next: calc(var(--c-text-4) - 19.2 * var(--u))">
+      <p class="lab-text">In my opinion, <em>these trates don't necessarily describe only an Israeli who was born here.</em> <strong>A tzabar is someone who puts down roots here and survives the hardship.</strong></p>
     </div>
-    <!-- The pictures on the right next to the paragraph above (Figma: Frame 140, a column 204 wide, gap 56).
-         They come up a little before the paragraph (541 earlier, like in Figma), stick at the bottom with it
-         (their bottom 26 above the bottom edge: 6 above the paragraph's last line, like in Figma),
-         and leave together with it: their track ends 6 before the paragraph's (where the next one starts). -->
-    <div class="lab-side-track" style="--x: 1219; --top: var(--c-side); --next: calc(var(--c-text-4) - 6 * var(--u)); --bottom: 26">
+    <!-- The pictures on the right (Figma: Frame 140, a column 204 wide, gap 56), after the 8th spread:
+         they come up, stick at the bottom (26 above the bottom edge), and leave when the back cover comes. -->
+    <div class="lab-side-track" style="--x: 1219; --top: var(--c-side); --next: calc(var(--pile-out) - 26 * var(--u)); --bottom: 26">
       <div class="lab-side">
         <img src="images/cactus-side-1.webp" alt="Cactus pads with red fruit, colored pencil" style="aspect-ratio: 1024 / 1024" loading="lazy" width="1024" height="1024">
         <img src="images/cactus-side-2.webp" alt="Pink cactus fruit against a blue sky" style="aspect-ratio: 736 / 624" loading="lazy" width="736" height="624">
         <img src="images/cactus-side-4.webp" alt="Close-up of ripe cactus fruit" style="aspect-ratio: 534 / 800" loading="lazy" width="534" height="800">
       </div>
     </div>
-    <div class="lab-text-track lab-text-last" style="--x: 19; --top: var(--c-text-4); --w: 202">
-      <p class="lab-text">The result is a booklet, read slowly, page after page. Readers got goosebumps, and some thought of grandparents who always felt like immigrants. Next time, I'd let the illustrations break out of the grid, less obedient, like the sabra.</p>
+    <div class="lab-text-track" style="--x: 19; --top: var(--c-text-4); --w: 202; --next: calc(var(--pile-out) - 19.91 * var(--u))">
+      <p class="lab-text">The final product is a booklet, <em>I wanted a personal and intimate experience in which the reader moves forward slowly, page after page</em>.</p>
     </div>
 
     <!-- The black end of the page: the white title lies on it (the details are under the title on the first screen) -->
@@ -190,16 +189,16 @@ Indesign Typography</p>
   <!-- The title (its shapes and organic letters) first, then the code that draws it -->
   <!-- Phones: the rotate prompt and the tap effects (first, so the other scripts can use them) -->
   <script src="mobile.js?v=20261125a"></script>
-  <script src="phone.js?v=20261127a"></script>
+  <script src="phone.js?v=20261128b"></script>
   <script src="pieces.js?v=20261108h"></script>
   <script src="cactus-title.js?v=20261113e"></script>
-  <script src="lab.js?v=20261126a"></script>
-  <script src="contact.js?v=20261204a"></script>
-  <script src="fold-count.js?v=20261127a"></script>
-  <script src="page-change.js?v=20261127b"></script>
+  <script src="lab.js?v=20261129e"></script>
+  <script src="contact.js?v=20261128b"></script>
+  <script src="fold-count.js?v=20261129c"></script>
+  <script src="page-change.js?v=20261128c"></script>
   <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
-  <script src="cursor.js?v=20261205c"></script>
-  <script src="type-texts.js?v=20261201c"></script>
+  <script src="cursor.js?v=20261127b"></script>
+  <script src="type-texts.js?v=20261129a"></script>
   <!-- The page shows only from here on (see "page-ready" at the top): after every script, so the texts
        under the title are already waiting to be typed and the counter has its number (nothing blinks) -->
   <div id="page-ready"></div>

@@ -132,6 +132,8 @@
   name.textContent = "ELANA GERTEL";
 
   document.body.append(menu, button, name);
+  // on the home page the name types itself out when the page comes in (at the end of the opening, below)
+  const nameText = isHome ? typed(name, "ELANA GERTEL") : null;
 
   let open = false;
   function setMenu(value) {
@@ -452,17 +454,17 @@
   const PICTURES = [
     { file: "gallery-brain.webp", at: [18, 102], size: [117, 122], crop: [-1.86, -32.04, 101.86, 143.37],
       number: 1, numberAt: [18, 81], name: "The Memory Lab", nameAt: [16, 230], href: "memory-lab.html" },
-    { file: "gallery-sense.webp", at: [258, 102], size: [117, 122], crop: [-5.3, 0, 107.61, 101.89],
-      number: 2, numberAt: [258, 81], name: "Sense Shopping", nameAt: [257, 230], href: "sense.html" },
+    { file: "gallery-mahshuf.webp", at: [258, 102], size: [117, 116], crop: [0, 0, 100, 100],
+      number: 2, numberAt: [258, 81], name: "Mahshuf", nameAt: [257, 224], href: "mahshuf.html" },
     { file: "gallery-archive.webp", at: [138, 300], size: [117, 122], crop: [-25.64, -3.59, 166.45, 103.59],
       number: 3, numberAt: [137, 279], name: "Israeli Movie Archive", nameAt: [138, 428], href: "israeli-movie-archive.html" },
-    { file: "gallery-cactus.webp", at: [18, 496], size: [116, 123], crop: [-2.7, -49.29, 107.13, 149.5],
+    { file: "gallery-cactus2.webp", at: [18, 496], size: [117, 116], crop: [0, 0, 100, 100],
       number: 4, numberAt: [18, 475], name: "The Israeli Cactus", nameAt: [16, 625], href: "israeli-cactus.html" },
     // (Mea Shearim took The Double Family's place, like on the big screen: Figma "MacBook Pro 16 - 80")
-    { file: "gallery-mea.webp", at: [258, 496], size: [117, 115], crop: [0, 0, 100, 100],
+    { file: "gallery-mea2.webp", at: [258, 496], size: [117, 116], crop: [0, 0, 100, 100],
       number: 5, numberAt: [258, 475], name: "Mea Shearim", nameAt: [256, 618], href: "mea-shearim.html" },
-    { file: "gallery-watercolor.webp?v=2", at: [138, 694], size: [117, 122], crop: [-3.02, -38.91, 120, 162.76],
-      number: 6, numberAt: [139, 672], name: "Shintana", nameAt: [137, 821], href: null },
+    { file: "gallery-pretty.webp", at: [138, 694], size: [117, 116], crop: [0, 0, 100, 100],
+      number: 6, numberAt: [139, 672], name: "How to be Pretty", nameAt: [137, 815], href: "how-to-be-pretty.html" },
   ];
   const PAGE_H = 852;   // the page's height (Figma frame 12; the letters below it stay hidden)
 
@@ -670,6 +672,8 @@
     "israeli-movie-archive.html": "archive-title.js",
     "sense.html": "sense-title.js",
     "mea-shearim.html": "mea-title.js",
+    "mahshuf.html": "mahshuf-title.js",
+    "how-to-be-pretty.html": "pretty-title.js",
   };
   const shapeFiles = {};
   function shapeOf(number) {   // a title piece's outline (images/flow-piece-NN.svg)
@@ -885,6 +889,7 @@
     if (reduced) {   // (less motion asked for: straight to the pictures)
       letters.forEach((l) => put(l, g(l.at), l.scale));
       pictures.forEach((ph) => ph.texts.forEach((t) => t.show()));
+      if (nameText) nameText.show();
       home.classList.add("is-done");
       return;
     }
@@ -914,6 +919,7 @@
       });
       await wait(IN_TIME + IN_SPREAD + 50);
       pictures.forEach((ph) => ph.texts.forEach((t) => t.type(30, 0)));
+      if (nameText) nameText.type(80, 0);   // (the name at the top left, like the bar on the big version)
       home.classList.remove("is-opening");
       home.classList.add("is-done");
       return;
@@ -1002,6 +1008,7 @@
     await wait(3 * SLIDE);
     // 3. Once everything is in place, the numbers and names type themselves out
     pictures.forEach((ph) => ph.texts.forEach((t) => t.type(30, 0)));
+    if (nameText) nameText.type(80, 0);   // (the name at the top left, like the bar on the big version)
     home.classList.remove("is-opening");
     home.classList.add("is-done");
   });

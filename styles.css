@@ -727,15 +727,28 @@ a.flow-photo:focus-visible {
 
 /* Cactus picture (The Israeli Cactus): window 126 × 122 in Figma */
 .photo-cactus {
-  width: calc(134.74 * var(--u));
-  height: calc(130.47 * var(--u));
+  width: calc(134.74 * var(--u));   /* (the book's front cover, Figma 126 × 125) */
+  height: calc(133.67 * var(--u));
 }
 
-.photo-cactus img {
-  left: -0.11%;
-  top: -51.11%;
-  width: 100.22%;
-  height: 151.11%;
+/* Sense Shopping (Figma 126 × 126) and How to Be Pretty (126 × 125): the picture files are cropped to the window */
+.photo-shop {
+  width: calc(134.74 * var(--u));
+  height: calc(134.74 * var(--u));
+}
+
+.photo-pretty {
+  width: calc(134.74 * var(--u));
+  height: calc(133.67 * var(--u));
+}
+
+.photo-cactus img,
+.photo-shop img,
+.photo-pretty img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* The new picture (Figma "לפיגמה ץץץ 1" and "2", a cake with a little figure): window 126 × 124 in Figma.
@@ -754,8 +767,8 @@ a.flow-photo:focus-visible {
 
 /* Sense picture (women sitting on the grass): window 127.36 × 125.58 in Figma, the whole picture fills it */
 .photo-sense {
-  width: calc(136.2 * var(--u));
-  height: calc(134.3 * var(--u));
+  width: calc(134.74 * var(--u));   /* (Mahshuf's picture, Figma 126 × 125) */
+  height: calc(133.67 * var(--u));
 }
 
 .photo-sense img {
@@ -1004,6 +1017,11 @@ a.flow-photo:focus-visible {
   filter: brightness(0) invert(1);
 }
 
+/* the counter's numbers while they type (fold-count.js): the invisible copy keeps their size */
+.fold-count-text {
+  position: relative;
+}
+
 .project-arrow-prev {
   left: calc(87.1 * var(--u));
   scale: -1 1;   /* mirrored: points left */
@@ -1021,6 +1039,7 @@ a.flow-photo:focus-visible {
   inset: 0;
   z-index: 8;
   pointer-events: none;
+  mix-blend-mode: exclusion;   /* (the box blends with the page, so the arrows are dark on it right away, like on the project page) */
 }
 
 .project-arrows-preview .project-arrow {
@@ -1255,7 +1274,7 @@ body.lab-page {
 }
 
 /* Where each picture is in Figma (its visible part) and how big it is */
-.lab-track-1 { z-index: 1; left: calc(437.2 * var(--u)); top: calc(100vh + var(--intro-out, 0px)); --w: 566.4; --h: 799; }
+.lab-track-1 { z-index: 1; left: calc(437.2 * var(--u)); top: var(--m-brain); --w: 566.4; --h: 799; }
 /* The other pictures start where the page's chain of places says (see .memory) */
 .lab-track-2 { z-index: 2; left: calc(437 * var(--u)); top: var(--m-cover); --w: 566; --h: 800.6; }
 .lab-track-3 { z-index: 3; left: calc(296 * var(--u)); top: var(--m-video-1); --w: 850; --h: 623; }
@@ -1351,11 +1370,13 @@ body.lab-page {
    --y: the Figma y in the 1024-high screen (measured from the bottom of the screen), --w: the width
    (in em, so a bigger font on a phone keeps the same line breaks) */
 .lab-intro {
-  z-index: 1;                          /* over the title (0), under the book pictures that slide up (they come later) */
-  /* where Figma has it, measured from the bottom of the screen; but on a shorter screen never up on the
-     title: each text keeps its Figma distance from the title's bottom (y 720.44 in Figma) */
-  top: max(calc(100vh - (1024 - var(--y, 875)) * var(--u)),
-           calc(50vh + (var(--title-below-mid, 0) + var(--y, 875) - 720.44) * var(--u)));
+  z-index: 5;                          /* over the title and over the pictures that slide up (in "exclusion" with all of them) */
+  /* measured from the bottom of the screen: the lowest text (the school's four lines, from y 880, 60 tall)
+     ends on the grid's bottom margin (Figma: 19 above the bottom of the 1024 screen), so all of them sit 64
+     lower than their Figma y; but on a shorter screen never too close to the title: the highest text stays at
+     least 60 under the title's bottom (y 720.44 in Figma; the texts' tops are 846 and lower) */
+  top: max(calc(100vh - (1024 - 64 - var(--y, 875)) * var(--u)),
+           calc(50vh + (var(--title-below-mid, 0) + var(--y, 875) - 720.44 - 65) * var(--u)));
   width: calc(var(--w, 246) / 12 * 1em);
   font-family: var(--font-nav);
   font-size: max(8px, calc(12 * var(--u)));
@@ -1371,6 +1392,24 @@ body.lab-page {
 
 .lab-intro-italic {
   font-style: italic;
+  transform: translateY(var(--hold, 0px));   /* (the project's name waits a little before it goes up: lab.js) */
+}
+
+/* The project's name (bottom left of the first screen) waits while the other texts under the title scroll
+   out (--title-wait, lab.js measures it), then goes up: it is pushed down exactly as far as the page has
+   scrolled, until --title-wait, and then stays pushed down that much. The browser runs it with the scroll
+   itself, so it holds perfectly still. (Older browsers: lab.js.) */
+@supports (animation-timeline: scroll()) {
+  .lab > .lab-intro-italic {
+    animation: title-wait linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0px var(--title-wait, 30vh);
+  }
+}
+
+@keyframes title-wait {
+  from { transform: translateY(0); }
+  to   { transform: translateY(var(--title-wait, 30vh)); }
 }
 
 .lab-info {
@@ -1398,7 +1437,7 @@ body.lab-page {
    at the very start), so the full text never shows for a moment before it types */
 .will-type .lab-intro:not(.is-prepared),
 .will-type .lab-info:not(.is-prepared),
-.will-type .lab-text-last .lab-text:not(.is-prepared) {
+.will-type .lab-text-track .lab-text:not(.is-prepared) {
   visibility: hidden;
 }
 
@@ -1507,6 +1546,18 @@ body.lab-page {
        --pile-h:    the height of the tallest picture in the pile (Figma pixels).
      The black end starts once the whole pile has left the screen, plus a short pause. */
   --end: calc(var(--stack-end) + var(--pile-h) / 2 * var(--u) + 100vh + 250 * var(--u));
+  /* THE GAP: how far you scroll from one thing (a picture, a video, a paragraph) to the next, the same on
+     every project page: half a screen. (After a paragraph, at least its height + 19.91, so it has
+     reached its place at the bottom before the next thing comes in.) */
+  --gap: 50vh;
+  /* after a paragraph a little more (a whole screen), so there is time to read it while it types */
+  --text-gap: calc(2 * var(--gap));
+  /* a short pause between a picture settling in the middle of the screen and the next one coming up */
+  --pause: 20vh;
+  /* where the paragraphs and side pictures still on the screen at the end let go, so they scroll out together
+     with the pile: the pile lets go when the page has scrolled to --stack-end minus half a screen, so a track
+     ends half a screen under --stack-end (minus how far its text or picture sticks above the bottom edge) */
+  --pile-out: calc(var(--stack-end) + 50vh);
   --footer-h: max(calc(1126 * var(--u)), calc(50vh + (var(--title-mid) + 339 - var(--title-top)) * var(--u)));
   --footer-title-bottom: calc(var(--footer-h) - 50vh + (var(--title-top) + var(--title-h) - var(--title-mid)) * var(--u));
 }
@@ -1587,21 +1638,25 @@ body.lab-page {
   --title-h: 447.69;
   --pile-h: 801; /* the ELSC cover */
 
-  /* THE CHAIN OF PLACES: where each paragraph and picture starts on the page, in the order of Figma
-     (frame "the memory lab"). Each one is measured from the one before it, with Figma's distance.
-     THE RULE: after a paragraph, the next thing only comes in once the paragraph has reached its sticky
-     place at the bottom of the screen: at least the paragraph's height + 19.91 after it.
-     (Figma's distances already allow for that; max() keeps the rule if the distances ever get smaller.) */
-  --m-text-1:  calc(2103 * var(--u) + var(--intro-out, 0px));    /* the first picture is at 100vh (+ --intro-out) */
-  --m-cover:   calc(var(--m-text-1)  + max(973.4, 239 + 19.91) * var(--u));
-  --m-video-1: calc(var(--m-cover)   + 834.6 * var(--u));
-  --m-text-2:  calc(var(--m-video-1) + 912 * var(--u));
-  --m-video-2: calc(var(--m-text-2)  + max(638, 219 + 19.91) * var(--u));
-  --m-text-3:  calc(var(--m-video-2) + 866 * var(--u));
-  --m-text-4:  calc(var(--m-text-3)  + max(519, 199 + 19.91) * var(--u));
-  /* The last paragraph does not stick: it scrolls straight up and out (219 tall). Once it has left
-     the top of the screen, the pile lets go (when its middle is in the middle of the screen, hence 50vh). */
-  --stack-end: calc(var(--m-text-4) + 219 * var(--u) + 50vh);
+  /* THE CHAIN OF PLACES: where each picture and paragraph starts on the page, in the order of Figma
+     (frame "the memory lab"), each one --gap after the one before it. After a paragraph: at least its
+     height (Figma pixels) + 19.91, so it has reached its place at the bottom first. */
+  --m-brain:   calc(100vh + var(--intro-out, 0px));    /* the first picture comes up once the texts under the title have scrolled out */
+  /* (like The Israeli Cactus: after a picture, the next thing comes once it has settled in the middle of the
+     screen (half a screen + half its height later), plus a short pause. A paragraph comes up together with
+     its picture; then the next picture also waits until the paragraph has had time to be read.) */
+  --m-text-1:  var(--m-brain);
+  --m-cover:   calc(var(--m-brain)   + max(50vh + 799 / 2 * var(--u) + var(--pause), var(--text-gap)));
+  --m-video-1: calc(var(--m-cover)   + 50vh + 801 / 2 * var(--u) + var(--pause));
+  --m-text-2:  var(--m-video-1);
+  --m-video-2: calc(var(--m-video-1) + max(50vh + 623 / 2 * var(--u) + var(--pause), var(--text-gap)));
+  --m-text-3:  var(--m-video-2);
+  --m-text-4:  calc(var(--m-text-3)  + max(50vh + 626 / 2 * var(--u) + var(--pause), var(--text-gap)));
+  --m-text-5:  calc(var(--m-text-4)  + var(--text-gap));   /* with the picture on the right */
+  /* the last paragraph and its picture (246 tall) stay for a gap, then leave; once they reach the
+     top of the screen, the pile lets go too (its middle in the middle of the screen, hence 50vh) */
+  --m-text-end: calc(var(--m-text-5) + var(--text-gap));
+  --stack-end: calc(var(--m-text-end) + 50vh);
 }
 
 /* The videos and the wide book folds are exactly as wide as the title under them (like in Figma).
@@ -1668,24 +1723,27 @@ body.lab-page {
      THE RULE: after a paragraph, the next thing only comes in once the paragraph has reached its sticky
      place at the bottom of the screen: at least the paragraph's height + 19.91 after it.
      (Figma's distances already allow for that; max() keeps the rule if the distances ever get smaller.) */
-  --c-cover:   calc(100vh - 231 * var(--u) + var(--intro-out, 0px));
-  --c-text-1:  calc(100vh + 945 * var(--u) + var(--intro-out, 0px));
-  --c-fold-1:  calc(var(--c-text-1) + max(908.59, 279 + 19.91) * var(--u));
-  --c-fold-2:  calc(var(--c-fold-1) + 922 * var(--u));
-  --c-fold-x:  calc(var(--c-fold-2) + 911.41 * var(--u));        /* "the forgotten fold" */
-  --c-fold-3:  calc(var(--c-fold-x) + 926 * var(--u));
-  --c-fold-4:  calc(var(--c-fold-3) + 898 * var(--u));
-  --c-text-2:  calc(var(--c-fold-4) + 1061 * var(--u));
-  --c-fold-5:  calc(var(--c-text-2) + max(309, 279 + 19.91) * var(--u));
-  --c-fold-6:  calc(var(--c-fold-5) + 930 * var(--u));
-  --c-fold-7:  calc(var(--c-fold-6) + 945 * var(--u));
-  --c-side:    calc(var(--c-fold-7) + 1224 * var(--u));          /* the picture column (Frame 140) */
-  --c-text-3:  calc(var(--c-side)   + 541 * var(--u));
-  --c-fold-8:  calc(var(--c-text-3) + max(405, 259 + 19.91) * var(--u));
-  --c-text-4:  calc(var(--c-fold-8) + 1134 * var(--u));
-  --c-back:    calc(var(--c-text-4) + max(410, 339 + 19.91) * var(--u));
-  /* Where the middle of the pile is when it lets go: the back cover (1059 tall) stays one more step (about 920) */
-  --stack-end: calc(var(--c-back) + (919.54 + 1059 / 2) * var(--u));
+  --c-cover:   calc(100vh - 231 * var(--u) + var(--intro-out, 0px));   /* (its top peeks in under the first screen) */
+  /* --c-step: from one spread to the next. A spread comes up from the bottom and settles in the middle of the
+     screen half a screen + half its height later; only then, after a short pause, does the next thing come */
+  --c-step:    calc(50vh + 1060 / 2 * var(--u) + var(--pause));
+  --c-text-1:  calc(var(--c-cover) + var(--c-step));
+  --c-fold-1:  calc(var(--c-text-1) + var(--text-gap));
+  --c-fold-2:  calc(var(--c-fold-1) + var(--c-step));
+  --c-fold-x:  calc(var(--c-fold-2) + var(--c-step));        /* "the forgotten fold" */
+  --c-fold-3:  calc(var(--c-fold-x) + var(--c-step));
+  --c-fold-4:  calc(var(--c-fold-3) + var(--c-step));
+  --c-text-2:  var(--c-fold-4);   /* (the 2nd paragraph comes up with the 4th spread, like in Figma) */
+  --c-fold-5:  calc(var(--c-fold-4) + max(var(--c-step), var(--text-gap)));
+  --c-text-3:  var(--c-fold-5);   /* (the 3rd with the 5th spread, the roots) */
+  --c-fold-6:  calc(var(--c-fold-5) + max(var(--c-step), var(--text-gap)));
+  --c-fold-7:  calc(var(--c-fold-6) + var(--c-step));
+  --c-fold-8:  calc(var(--c-fold-7) + var(--c-step));
+  --c-side:    calc(var(--c-fold-8) + var(--c-step));          /* the picture column (Frame 140) */
+  --c-back:    calc(var(--c-side)   + var(--c-step));
+  --c-text-4:  var(--c-back);     /* (the last paragraph with the back cover) */
+  /* Where the middle of the pile is when it lets go: the back cover (1059 tall) stays one more gap */
+  --stack-end: calc(var(--c-back) + var(--text-gap) + 1059 / 2 * var(--u));
   --pile-h: 1080; /* the tallest spread */
   --title-h: 415.84;   /* every piece on the site is one size: 63.11 per cell */
   --title-top: 304.24;
@@ -1726,7 +1784,9 @@ body.lab-page {
    Each paragraph lies in a track (like the pictures). It comes up from the bottom of the screen and
    sticks there, 19.91 above the bottom edge, until the next paragraph comes up and pushes it out.
    --x, --w: its left edge and width (Figma pixels); --top: where it starts (from the page's chain of places).
-   Its track ends exactly where the next paragraph starts (--next). The paragraph lies at the END of its
+   Its track ends one line before the next paragraph starts (--next), so the next one comes up right under
+   it and pushes it up; it keeps scrolling up and out while the new one sticks. The last one's track ends
+   where the pile lets go (--pile-out), so it leaves with the pile. The paragraph lies at the END of its
    track: that is how a paragraph stuck to the bottom stays there for the whole track. */
 .lab-text-track {
   position: absolute;
@@ -1788,6 +1848,30 @@ body.lab-page {
   object-fit: cover;
 }
 
+/* Small pictures that stop level with the top of the picture they come up with (Mahshuf): they come up
+   together with it (the same --top) and stop where its top stops (--dy lower, in Figma pixels, shrunk with
+   the picture when it is drawn smaller to fit the screen). They stay with the pile and leave with it.
+   --pic-h: the picture's height, --side-h: the small picture's height (Figma pixels, at 204 wide). */
+.lab-side-track.lab-side-top {
+  --pic-fit: min(calc(var(--pic-h) * var(--u)), 92vh);
+  --below: calc(var(--pic-fit) * var(--dy, 0) / var(--pic-h));   /* how far below the picture's top */
+  --stick: calc(50vh - var(--pic-fit) / 2 + var(--below));
+  justify-content: flex-start;
+  top: calc(var(--top) + var(--below));   /* (so it moves with the picture as one) */
+  /* --release: how far the page has scrolled when it lets go: when the next small pictures come up and push
+     it out (set in the HTML), or else together with the pile (the pile lets go at --stack-end minus half a
+     screen) */
+  height: calc(var(--release, calc(var(--stack-end) - 50vh)) + var(--stick) + var(--pic-fit) * var(--side-h) / var(--pic-h) - var(--top) - var(--below));
+}
+
+/* (drawn smaller with its picture when the picture is drawn smaller to fit the screen, so the small pictures
+   keep their places beside it, like in Figma, and never run into each other) */
+.lab-side-top .lab-side {
+  top: var(--stick);
+  bottom: auto;
+  width: calc(var(--pic-fit) * 204 / var(--pic-h));
+}
+
 /* The last paragraph does not stick: it scrolls straight up and out, before the pile of pictures leaves */
 .lab-text-track.lab-text-last {
   height: auto;
@@ -1838,18 +1922,14 @@ body.lab-page {
   /* 3. The story's first paragraph comes up from the bottom of the screen once the video has stopped
      in the middle (plus 40). Each paragraph sticks at the bottom of the screen for --a-text-hold of
      scrolling, then the next one comes up and pushes it up and out.
-     --a-p1 … --a-p4: where each paragraph's place starts; each place is the paragraph's height
-     (Figma pixels: 9, 7, 10 and 5 lines of 17.76, as they wrap on the page) plus the hold. */
-  --a-text: calc(var(--a-video) + 50vh + (699 / 2 + 40) * var(--u));
-  --a-text-hold: 50vh;
-  --a-p1: var(--a-text);
-  --a-p2: calc(var(--a-p1) + 159.84 * var(--u) + var(--a-text-hold));
-  --a-p3: calc(var(--a-p2) + 124.32 * var(--u) + var(--a-text-hold));
-  --a-p4: calc(var(--a-p3) + 177.6 * var(--u) + var(--a-text-hold));
-  --a-text-next: calc(var(--a-p4) + 88.8 * var(--u) + var(--a-text-hold));
+     --a-p1, --a-p2: where each paragraph's place starts; each place is the paragraph's height
+     (Figma pixels: 9, 10 and 5 lines of 17.76, as they wrap on the page) plus the hold. */
+  --a-p1: var(--a-video);   /* (the first paragraph comes up together with the video, like in Figma) */
+  --a-p2: calc(var(--a-p1) + var(--text-gap));
+  --a-text-next: calc(var(--a-p2) + var(--text-gap));
   /* 4. Once the last paragraph has left the top (plus a short pause, 250), the video lets go and scrolls
      out; then the black end comes up over the title (the shared rule) */
-  --stack-end: calc(var(--a-text-next) + 250 * var(--u) + 50vh);
+  --stack-end: calc(var(--a-text-next) + 50vh);
 }
 
 /* The video: as wide as the title under it (Figma x 260, 932 wide); its height follows its proportion
@@ -1871,11 +1951,124 @@ body.lab-page {
    =================================================================== */
 .sense {
   --title-below-mid: 63.35;   /* how far the title reaches below its middle (Figma pixels; the texts under it stay lower) */
-  /* No pictures yet: the black end starts right under the first screen.
-     (When pictures are added, set --stack-end instead and delete this line: the shared rule does the rest.) */
-  --end: calc(100vh + var(--intro-out, 0px));   /* (after the texts on the first screen have scrolled out) */
+  /* The two videos (in the middle: the phone, then the landing page, 960 wide): the first comes up once the texts on the first screen have
+     scrolled out and stays in the middle; a screen and a half later the second slides up over it; a screen
+     after that both scroll away together, the title shows again, and the black end comes up (the shared rule). */
+  --pile-h: 540;
+  --s-video-1: calc(100vh + var(--intro-out, 0px));
+  --s-video-2: calc(var(--s-video-1) + 50vh + 536 / 2 * var(--u) + var(--pause));   /* (once the first has settled, like The Israeli Cactus) */
+  --stack-end: calc(var(--s-video-2) + var(--gap) + 270 * var(--u));
   --title-h: 126.23;   /* every piece on the site is one size: 63.11 per cell */
   --title-top: 448.75;
+}
+
+/* ===================================================================
+   how-to-be-pretty.html — "How to Be Pretty" (Figma frame "How to be pretty"): the title, the video and the
+   black end, like Mea Shearim's video: it slides up over the title, stays in the middle for a screen of
+   scrolling, scrolls away, and the black end comes up, revealing the next project's name.
+   =================================================================== */
+.pretty {
+  --title-below-mid: 223.77;   /* how far the title reaches below its middle (Figma pixels: three rows) */
+  --title-h: 447.53;
+  --title-top: 304.17;
+  --pile-h: 540;               /* the video (960 wide, 16:9) */
+  --p-video: calc(100vh + var(--intro-out, 0px));
+  --stack-end: calc(var(--p-video) + var(--gap) + var(--pile-h) / 2 * var(--u));
+}
+
+/* the video: in the middle of the page (x 240 to 1200, 960 wide), its height from its proportion (youtube.js) */
+.pretty-track {
+  z-index: 3;
+  left: calc(240 * var(--u));
+  top: var(--p-video);
+  --w: 960;
+  --h: 540;
+}
+
+/* ===================================================================
+   mahshuf.html — "Mahshuf" (Figma frame "Mahshuf"): the title, ten pictures, five paragraphs, four small
+   pictures on the right and the black end.
+   How the page scrolls (like the other project pages):
+   1. Each picture slides up over the title and stays in the middle of the screen; the next one slides up
+      over it a gap later (a text-gap after a paragraph). The paragraphs and small pictures stick at the
+      bottom of the screen and stack up.
+   2. A while after the last one, they all scroll away together, the title shows again, and the black end
+      comes up over it, revealing the next project's name.
+   A picture taller than the screen (the Figma screen is 1024 tall) is drawn smaller, so it always fits (--fit).
+   =================================================================== */
+.mahshuf {
+  --title-below-mid: 62.34;   /* how far the title reaches below its middle (Figma pixels: one row, 124.69 tall) */
+  --title-h: 124.69;
+  --title-top: 448.89;
+  --pile-h: 1031;              /* the tallest picture (the phone) */
+
+  /* the chain of places (Figma order), one thing after the other, in order, with a pause in between:
+     a picture comes up from the bottom and settles in the middle of the screen half a screen + half its
+     height later (--fit-N); only then, after a short pause (--pause), does the next thing start coming up.
+     The small pictures on the right come up together with their picture; its paragraph comes right after
+     it; after a paragraph the next picture waits a text-gap (time to read it while it types). */
+  --after-bottles: calc(50vh + min(852 * var(--u), 92vh) / 2 + var(--pause));
+  --after-banners: calc(50vh + min(628 * var(--u), 92vh) / 2 + var(--pause));
+  --after-phone:   calc(50vh + min(1031 * var(--u), 92vh) / 2 + var(--pause));
+  --after-bag:     calc(50vh + min(1025 * var(--u), 92vh) / 2 + var(--pause));
+  --after-spin:    calc(50vh + min(643 * var(--u), 92vh) / 2 + var(--pause));
+  --after-package: calc(50vh + min(879 * var(--u), 92vh) / 2 + var(--pause));
+  --after-witch:   calc(50vh + min(325 * var(--u), 92vh) / 2 + var(--pause));
+  --after-poster:  calc(50vh + min(588 * var(--u), 92vh) / 2 + var(--pause));
+  --h-bottles:  calc(100vh + var(--intro-out, 0px));   /* once the texts under the title have scrolled out */
+  /* each paragraph comes up together with its picture; the next picture waits until the picture has
+     settled (plus the pause) and the paragraph has had time to be read: whichever is longer */
+  --h-text-1:   var(--h-bottles);
+  --h-banners:  calc(var(--h-bottles) + max(var(--after-bottles), var(--text-gap)));
+  --h-text-2:   var(--h-banners);
+  --h-phone:    calc(var(--h-banners) + max(var(--after-banners), var(--text-gap)));
+  --h-text-3:   var(--h-phone);
+  --h-bag:      calc(var(--h-phone) + max(var(--after-phone), var(--text-gap)));
+  --h-text-4:   var(--h-bag);
+  --h-spin:     calc(var(--h-bag) + max(var(--after-bag), var(--text-gap)));
+  --h-text-5:   var(--h-spin);
+  --h-package:  calc(var(--h-spin) + max(var(--after-spin), var(--text-gap)));
+  --h-witch:    calc(var(--h-package) + var(--after-package));
+  --h-poster:   calc(var(--h-witch) + var(--after-witch));
+  --h-magazine: calc(var(--h-poster) + var(--after-poster));
+  /* the pile lets go once the magazine has settled and stayed half a screen */
+  --stack-end: calc(var(--h-magazine) + min(823 * var(--u), 92vh) / 2 + 50vh);
+}
+
+/* each group: its place across (centred where Figma has it), its turn in the pile (--n) */
+.mahshuf .mahshuf-track {
+  --fit: min(calc(var(--h) * var(--u)), 92vh);   /* its height on the screen */
+  z-index: 3;
+  left: calc((var(--x) + var(--w) / 2) * var(--u));
+  top: var(--top);
+  bottom: calc(100% - var(--stack-end) - var(--fit) / 2);   /* (all of them let go together) */
+}
+
+.mahshuf .mahshuf-track .lab-media {
+  top: calc(50vh - var(--fit) / 2);
+  width: calc(var(--fit) * var(--w) / var(--h));   /* (its own shape, at the height it fits) */
+  height: var(--fit);
+  aspect-ratio: calc(var(--w) / var(--h));
+  translate: -50% 0;   /* (centred on its place) */
+}
+
+/* a row of pictures side by side, each as wide as its own shape needs, the gaps like in Figma */
+.mahshuf-row {
+  display: flex;
+  gap: calc(var(--fit) * 0.0175);
+}
+
+.mahshuf-row img {
+  flex: var(--share, 1) 1 0;
+  min-width: 0;
+  width: 0;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* on the phone: the page's own picture rules (phone.js) place them; they are not moved across */
+.is-phone-portrait .mahshuf .mahshuf-track .lab-media {
+  translate: none;
 }
 
 /* ===================================================================
@@ -1892,14 +2085,13 @@ body.lab-page {
   --pile-h: 540;               /* the video (960 wide, 16:9) */
   /* 1. The video comes up over the title once the texts on the first screen have scrolled out */
   --m-video: calc(100vh + var(--intro-out, 0px));
-  /* where the page has scrolled when the video stops in the middle of the screen */
-  --m-stuck: calc(var(--m-video) - 50vh + var(--pile-h) / 2 * var(--u));
   /* 2. While it stays, the three pictures on the right come up one after the other (every --m-step), and stay;
-     it lets go a while after the last one (its middle: where it stopped, plus the stay, plus half its height) */
-  --m-step: 25vh;
-  /* (the pictures only start coming in from the bottom of the screen once the video has stopped: the last one
-     is in place a screen and two steps later; then they all stay a while) */
-  --stack-end: calc(var(--m-stuck) + 100vh + 2 * var(--m-step) + 344.7 * var(--u) + 40vh + 50vh);
+     then all of them let go */
+  /* (like The Israeli Cactus: each one comes once the one before has settled, plus a short pause; the last
+     one is in place once its top reaches its place (--m-col-top); one gap later all let go) */
+  --m-step: calc(50vh + 270 * var(--u) + var(--pause));
+  --m-in: calc(var(--m-video) + 50vh + 270 * var(--u) + var(--pause));
+  --stack-end: calc(var(--m-in) + 2 * var(--m-step) + 270 * var(--u) + var(--gap));
   /* the column of pictures: 746 tall in Figma (170, 201 and 263, 56 apart), here 150/202 of that (to make
      room for the bigger video), its middle in the middle of the screen */
   --m-col-top: calc(50vh - 270 * var(--u));   /* (as tall as the video, 540: level with its top and bottom) */
@@ -1915,10 +2107,10 @@ body.lab-page {
   width: calc(150 * var(--u));
   --at: calc(var(--m-col-top) + var(--y) * var(--u));
   /* (it comes in at the bottom of the screen once the video has stopped, plus its turn: --n steps) */
-  top: calc(var(--m-stuck) + 100vh + var(--n) * var(--m-step) + var(--y) * var(--u));
+  top: calc(var(--m-in) + var(--n) * var(--m-step) + var(--y) * var(--u));
   /* (it ends where it must, so it leaves exactly when the video lets go: then the page has scrolled to
      --stack-end minus half a screen) */
-  height: calc(var(--stack-end) - 50vh + var(--at) + var(--h) * var(--u) - (var(--m-stuck) + 100vh + var(--n) * var(--m-step) + var(--y) * var(--u)));
+  height: calc(var(--stack-end) - 50vh + var(--at) + var(--h) * var(--u) - (var(--m-in) + var(--n) * var(--m-step) + var(--y) * var(--u)));
   pointer-events: none;
 }
 
@@ -1955,6 +2147,12 @@ body.lab-page {
 /* (Figma's sizes, 202 wide, scaled to 150: × 0.7426; the gaps between them, 34.6, make the column exactly as
    tall as the video: the top picture level with its top, the bottom one with its bottom) */
 .mea-side-1 { --n: 0; --y: 0;     --h: 126.2; }
+
+/* The dancing man (a video with a white background): only his ink shows, on the page's own background
+   ("multiply": white disappears, the dark lines stay) */
+.mea-side-1 {
+  mix-blend-mode: multiply;
+}
 .mea-side-2 { --n: 1; --y: 160.8; --h: 149.3; }
 .mea-side-3 { --n: 2; --y: 344.7; --h: 195.3; }
 
@@ -1983,6 +2181,30 @@ body.lab-page {
   --w: 960;
   --h: 540;
 }
+
+/* Sense's videos: in the middle of the page (x 240 to 1200, 960 wide), their height from their proportion
+   (youtube.js: 4:3 and 16:9) */
+.sense-track {
+  left: calc(240 * var(--u));
+  --w: 960;
+}
+
+/* the first one is a phone in the middle of a black video: only the phone is shown, its box cut to the
+   phone's shape (257 × 536, as tall as the second video; rounded like the phone's corners), the black around
+   it cut off */
+.sense-track-1 { z-index: 3; top: var(--s-video-1); --h: 536; }
+
+.sense .sense-track-1 {
+  left: calc((720 - 128.5) * var(--u));
+  --w: 257;
+}
+
+.sense .sense-track-1 .lab-youtube {
+  border-radius: calc(40 * var(--u));
+}
+
+/* the second one, the landing page (its file is 4:3 with black bars: cropped to the 16:9 picture), slides up over it */
+.sense-track-2 { z-index: 4; top: var(--s-video-2); --h: 540; }
 
 /* Visitors who asked their device for less motion: the hover moves happen without sliding */
 @media (prefers-reduced-motion: reduce) {
@@ -2857,7 +3079,7 @@ body.lab-page {
    phone.js gives each its place (--px, --py, Figma phone px) */
 .is-phone-portrait .lab > .lab-intro {
   position: absolute;
-  z-index: 3;                 /* over the title, which stays in place, as they scroll up and out... */
+  z-index: 5;                 /* over the title (which stays in place) and the pictures, as they scroll up and out... */
   mix-blend-mode: exclusion;  /* ...in "exclusion": dark on the page, light over the title's shapes */
   color: var(--color-nav-blend);
   grid-area: auto;   /* (placed from the page's edge, not inside the grid's 18px margin) */
@@ -3008,7 +3230,7 @@ body.lab-page {
    in white and "Next Project"; then the black slides up and away (page-change.js) */
 /* Arriving from another page (the script at the top of each page): the things that will slide in stay
    hidden until page-change.js has put them outside the screen (big screens; phones lay out on their own) */
-html.is-arriving:not(.is-phone-portrait) :is(.flow-piece, .flow-photo, .flow-name, .flow-year, .lab-piece, .lab-intro, .lab-media, .lab-text, .lab-info, .lab-footer-text, .about-piece, .about-photo, .about-text, .about-bio) {
+html.is-arriving:not(.is-phone-portrait) :is(.flow-piece, .flow-photo, .flow-name, .flow-year, .lab-piece, .lab > .project-arrow, .lab > .fold-count, .lab-intro, .lab-media, .lab-text, .lab-info, .lab-footer-text, .about-piece, .about-photo, .about-text, .about-bio) {
   visibility: hidden;
 }
 /* Arriving from the black end of a project: all black until the black layer below is on the page */
@@ -3171,4 +3393,58 @@ html.from-end body {
 
 .about-bio-oblique {
   font-style: italic;
+}
+
+/* ===================================================================
+   404.html — the page for an address that does not exist (Figma: "MacBook Pro 16' - 85")
+   "404" in the home page's black shapes in the middle of the screen (404.js makes them try to leave),
+   the counter on both sides ("0" and "/  00", like the project pages) and "Trouble Loading Page  /"
+   at the bottom left. One screen, no scrolling.
+   =================================================================== */
+.error-page {
+  /* the shapes' size: Figma pixels on a computer; on a phone the 404 is drawn bigger, as wide as the screen
+     allows (446 Figma pixels wide, 18px from each edge), but never bigger than on a computer */
+  --k: max(var(--u), min(calc((100vw - 36px) / 446), 1px));
+}
+
+.error-404 {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* each shape: its place in the 1440 × 1024 frame, with the frame's middle (720, 512) in the middle of the screen */
+.error-piece {
+  position: absolute;
+  left: calc(50vw + (var(--x) - 720) * var(--k));
+  top: calc(50vh + (var(--y) - 512) * var(--k));
+  /* (half a pixel more, so touching shapes overlap and no light seam shows between them) */
+  width: calc(67.49 * var(--k) + 0.5px);
+  height: calc(67.49 * var(--k) + 0.5px);
+  overflow: visible;
+  fill: #252525;
+}
+
+/* "Trouble Loading Page  /" (Figma: x 65, y 937, Helvetica bold oblique 15.5, like the counter) */
+.error-title {
+  position: fixed;
+  z-index: 9;
+  left: calc(65 * var(--u));
+  top: calc(100vh - (1024 - 937) * var(--u));
+  margin: 0;
+  font-family: var(--font-nav);
+  font-size: max(10px, calc(15.5 * var(--u)));
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.24;
+  color: var(--color-nav-blend);
+  mix-blend-mode: exclusion;
+}
+
+/* on a phone: the texts a finger's width from the edges (like the phone's other pages) */
+.is-phone-portrait .error-title {
+  left: 18px;
+  top: auto;
+  bottom: 32px;
+  font-size: 16px;
 }

@@ -74,11 +74,43 @@ document.getElementById("lab").style.setProperty("--title-mid", (titleTop + titl
 // short pause). The CSS starts everything after the first screen that much lower (see styles.css).
 // (They stay in the same place on the page whatever --intro-out is, so they can be measured any time.)
 const INTRO_PAUSE = 30;   // px of scrolling between the texts leaving and the next thing coming
+
+// ----- The project's small name (bottom left of the first screen) waits, then goes up -----
+// It stays where it is while the other texts under the title scroll up and out; once they have left the
+// screen it starts going up with the page, and the first picture comes up right behind it (--intro-out).
+// The browser does this itself, in step with the scroll (styles.css: a scroll-driven animation that runs
+// for --title-wait of scrolling, so it never shakes); browsers that cannot do that get it from here
+// instead (--hold, moved on every scroll). (It is moved with "transform", so page-change.js can still
+// slide it in and out with "translate".)
+const smallTitle = document.querySelector(".lab > .lab-intro-italic");
+let titleWait = 0;   // px of scrolling it waits (measured below)
+const titleHeld = () => Math.min(Math.max(window.scrollY, 0), titleWait);   // how far it is held down now
+const SCROLL_DRIVEN = window.CSS && CSS.supports("animation-timeline: scroll()");
+function holdTitle() {
+  if (smallTitle) smallTitle.style.setProperty("--hold", titleHeld() + "px");
+}
+if (smallTitle && !SCROLL_DRIVEN) {
+  window.addEventListener("scroll", holdTitle, { passive: true });
+  window.addEventListener("resize", holdTitle);
+}
+// where a text under the title is on the page without the wait (its bottom)
+const introBottomNow = (el) => el.getBoundingClientRect().bottom + window.scrollY - (el === smallTitle ? titleHeld() : 0);
+// where it ends once it has scrolled away (the small name: held down the whole wait)
+window.introBottom = (el) => introBottomNow(el) + (el === smallTitle ? titleWait : 0);
+
+// --intro-out: how far you scroll until the first picture may come up: when the small name starts going up
+// (the other texts have left the top of the screen), plus a short pause. The CSS starts everything after
+// the first screen that much lower (see styles.css).
 function placeIntroOut() {
   const intros = [...document.querySelectorAll(".lab-intro")];
   if (!intros.length) return;
-  const bottom = Math.max(...intros.map((el) => el.getBoundingClientRect().bottom + window.scrollY));
-  document.getElementById("lab").style.setProperty("--intro-out", Math.round(bottom + INTRO_PAUSE) + "px");
+  const others = intros.filter((el) => el !== smallTitle);
+  titleWait = smallTitle && others.length ? Math.max(0, Math.round(Math.max(...others.map(introBottomNow)))) : 0;
+  const lab = document.getElementById("lab");
+  lab.style.setProperty("--title-wait", titleWait + "px");
+  const out = smallTitle ? titleWait : Math.max(...intros.map(introBottomNow));
+  lab.style.setProperty("--intro-out", Math.round(out + INTRO_PAUSE) + "px");
+  if (!SCROLL_DRIVEN) holdTitle();
 }
 placeIntroOut();
 document.fonts.ready.then(placeIntroOut);
@@ -281,6 +313,9 @@ function setUpMorph(white, organicLetters) {
     // its letter: the organic letter whose middle is nearest
     const cx = from.reduce((a, p) => a + p[0], 0) / from.length, cy = from.reduce((a, p) => a + p[1], 0) / from.length;
     const letter = letters.reduce((best, l) => (Math.hypot(l.middle[0] - cx, l.middle[1] - cy) < Math.hypot(best.middle[0] - cx, best.middle[1] - cy) ? l : best));
+    // (a letter with no organic shape, like MAHSHUF's F: its shapes are far from every organic letter's
+    // middle, and simply stay as they are on hover)
+    if (Math.hypot(letter.middle[0] - cx, letter.middle[1] - cy) > 90) return;
     const path = document.createElementNS(SVG_NS, "path");
     path.style.visibility = "hidden";
     letter.group.appendChild(path);
@@ -439,11 +474,13 @@ setUpMorph(false, ORGANIC_LETTERS);   // the black title (first screen)
 // The projects in order (like the arrows, fold-count.js): after the last one comes the first.
 // Each has its page and its title file (the same file its own page draws its title from).
 const NEXT_PROJECT = {
-  "memory-lab.html": ["sense.html", "sense-title.js"],
-  "sense.html": ["israeli-movie-archive.html", "archive-title.js"],
+  "memory-lab.html": ["mahshuf.html", "mahshuf-title.js"],
+  "mahshuf.html": ["israeli-movie-archive.html", "archive-title.js"],
+  "sense.html": ["memory-lab.html", "lab-organic.js"],
   "israeli-movie-archive.html": ["israeli-cactus.html", "cactus-title.js"],
   "israeli-cactus.html": ["mea-shearim.html", "mea-title.js"],
-  "mea-shearim.html": ["memory-lab.html", "lab-organic.js"],
+  "mea-shearim.html": ["how-to-be-pretty.html", "pretty-title.js"],
+  "how-to-be-pretty.html": ["sense.html", "sense-title.js"],
 };
 const thisPage = location.pathname.split("/").pop() || "";
 const [nextPage, nextTitleFile] = NEXT_PROJECT[thisPage] || [null, null];

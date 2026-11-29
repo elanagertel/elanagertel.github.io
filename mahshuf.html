@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mahshuf — Elana Gertel</title>
+  <!-- The icon in the browser tab: a black square on white -->
+  <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
+  <!-- Fonts from Google Fonts: Averia Serif Libre (the names' hover texts and contact Me), Crimson Text (the small texts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
+  <link rel="stylesheet" href="styles.css?v=20261129j">
+  <!-- Show the page only once the title is drawn (the marker "page-ready" comes after the scripts),
+       so coming from the home page the title is simply there, without blinking -->
+  <link rel="expect" href="#page-ready" blocking="render">
+  <!-- The texts that type themselves out stay hidden until type-texts.js is ready to type them
+       (Safari on the iPhone shows the page before the scripts have run: without this the full texts
+       would show for a moment, then vanish and type, like a blink). -->
+  <script>document.documentElement.classList.add("will-type");</script>
+  <!-- Coming from another page: what is going to slide in stays hidden from the very first moment, and
+       coming from the black end of a project the screen stays black (some browsers, like Safari, show the
+       page before its scripts have run: without this it shows for a moment, like a blink). page-change.js
+       takes it away once things are ready (and, just in case, it goes away by itself after 3 seconds). -->
+  <script>
+    (function () {
+      var root = document.documentElement, now = Date.now();
+      try {
+        var slide = JSON.parse(sessionStorage.getItem("slideInPage") || "null");
+        var end = Number(sessionStorage.getItem("fromProjectEnd") || 0);
+        if (end && now - end < 10000) {
+          root.classList.add("from-end");
+          // the white title and arrow the page before handed over: on a black layer at once (page-change.js
+          // takes over a moment later, with this page's own copies in the same places)
+          var handed = JSON.parse(sessionStorage.getItem("endTitle") || "null");
+          if (handed) {
+            var layer = document.createElement("div");
+            layer.className = "project-arrive project-arrive-early";
+            var put = function (item, cls) {
+              var holder = document.createElement("div");
+              holder.innerHTML = item.html;
+              var el = holder.firstElementChild;
+              if (!el) return;
+              el.setAttribute("class", cls);
+              el.style.cssText = "left:" + item.box[0] + "px;top:" + item.box[1] + "px;width:" + item.box[2] + "px;height:" + item.box[3] + "px";
+              layer.appendChild(el);
+            };
+            handed.pieces.forEach(function (p) { put(p, "project-arrive-piece"); });
+            if (handed.arrow) put(handed.arrow, "project-arrive-arrow");
+            root.appendChild(layer);
+          }
+        }
+        else if (slide && now - slide.at < 10000) root.classList.add("is-arriving");
+      } catch (e) {}
+      setTimeout(function () { root.classList.remove("from-end", "is-arriving"); }, 3000);
+    })();
+  </script>
+</head>
+<body class="lab-page">
+  <!-- Project page "Mahshuf", built from Figma frame "Mahshuf" (442:16332). Like the other project pages:
+       lab.js adds the black shapes that spell "MAHSHUF" (mahshuf-title.js says where they go); the pictures
+       slide up one by one over the title and pile up in the middle of the screen, then scroll away together,
+       and the black end comes up, showing the next project's name. -->
+  <main class="lab lab-invert mahshuf" id="lab">
+    <h1 class="visually-hidden">Mahshuf</h1>
+
+    <!-- The first screen (the title) stays in place until the end of the page. lab.js puts the title shapes in it. -->
+    <div class="lab-first-track">
+      <div class="lab-first" id="lab-first">
+        <!-- Clicking the first screen scrolls down to the first picture -->
+        <button class="lab-first-screen" id="lab-first-screen" type="button" aria-label="Scroll down"></button>
+
+        <!-- The white title: lies exactly on the black one, but only shows over the black end,
+             so the title turns white where the black end passes (lab.js puts the shapes in it) -->
+        <div class="lab-white" id="lab-white">
+          <div class="lab-footer-title" id="lab-footer-title"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Under the title on the first screen (Figma: frame "Mahshuf", Helvetica 15.5). --y: the Figma y in a
+         1024-high screen, --w: the width. They type themselves out (type-texts.js) and scroll away with the
+         page. (Figma still has placeholder texts here, apart from the name.) -->
+    <p class="lab-intro lab-intro-bold lab-intro-italic" style="--x: 65; --y: 877; --w: 145">Mahshuf&nbsp; /</p>
+    <p class="lab-intro" style="--x: 329; --y: 847; --w: 118">2025</p>
+    <p class="lab-intro" style="--x: 328; --y: 881; --w: 188">Bezalel, Academy of Art and Design
+Branding for edge audiences -
+Nil Cohen</p>
+    <p class="lab-intro lab-intro-bold" style="--x: 591; --y: 877; --w: 113">Photoshop
+InDesign
+AI, Branding</p>
+    <p class="lab-intro" style="--x: 986; --y: 850; --w: 351">Create a brand for a niche community</p>
+    <p class="lab-intro lab-intro-bold" style="--x: 986; --y: 877; --w: 351">A Unique Shampoo brand explicitly made for redheads</p>
+
+    <!-- The bar at the top, on every page, fixed while scrolling (Figma: "MacBook Pro 16' - 83", y 19).
+         Hovering "Contact me" types out the contact details next to it (contact.js). -->
+    <nav class="site-nav" aria-label="Site">
+      <p class="site-nav-item flow-contact" style="--x: 985.5">Contact me&nbsp; /</p>
+      <a class="site-nav-item site-nav-about" style="--x: 593" href="about.html">About Me  /</a>
+      <a class="site-nav-item site-nav-home" style="--x: 328.5" href="index.html?gallery">Home  /</a>
+      <a class="site-nav-item site-nav-name" href="index.html">ELANA GERTEL</a>
+    </nav>
+
+    <!-- The counter on both sides in the middle of the screen: this project's number out of all the
+         projects (fold-count.js) -->
+    <p class="fold-count fold-count-now" aria-hidden="true">0</p>
+    <p class="fold-count fold-count-total" aria-hidden="true">/  0</p>
+
+    <!-- On the first screen: arrows to the previous and the next project. fold-count.js sets where they lead. -->
+    <a class="project-arrow project-arrow-prev" aria-label="Previous project"><img src="images/project-arrow.svg?v=2" alt=""></a>
+    <a class="project-arrow project-arrow-next" aria-label="Next project"><img src="images/project-arrow.svg?v=2" alt=""></a>
+
+    <!-- The pictures (Figma frame "Mahshuf", Nov 29 2026): each one slides up over the title and stays in the
+         middle of the screen, and the next one slides up over it. --top: when it comes in (the chain of places
+         in styles.css, .mahshuf), --x: its left edge, --w and --h: its size (Figma pixels); one taller than the
+         screen is drawn smaller, to fit (styles.css).
+         The small pictures on the right come up with the picture they belong to and stop level with its top
+         (--pic-h: that picture's height, --dy: how far below its top, --side-h: the small picture's height at 204
+         wide; Figma pixels); they stay with the pile and leave with it. Each story paragraph comes once its
+         picture has settled, sticks at the bottom, and is pushed up and out by the next one. -->
+    <div class="lab-track mahshuf-track" style="--top: var(--h-bottles); --x: 403; --w: 636; --h: 852">
+      <img class="lab-media" src="images/mahshuf-bottles.webp" alt="Amber bottles of Mahshuf shampoo, from above" width="1272" height="1704" loading="lazy">
+    </div>
+    <div class="lab-text-track" style="--x: 23; --top: var(--h-text-1); --w: 128; --next: calc(var(--h-text-2) - 19.2 * var(--u))">
+      <p class="lab-text">The assignment was to <strong>create a brand for a niche community</strong>, and built around their specific situation. <em>I was given redheads, and shampoo.</em></p>
+    </div>
+
+    <div class="lab-track mahshuf-track" style="--top: var(--h-banners); --x: 253; --w: 934; --h: 628">
+      <img class="lab-media" src="images/mahshuf-banners.webp" alt="The three posters on street banners" width="2880" height="1938" loading="lazy">
+    </div>
+    <div class="lab-side-track lab-side-top" style="--x: 1220; --top: var(--h-banners); --pic-h: 628; --dy: 0; --side-h: 234.6; --release: calc(var(--h-phone) - (50vh - min(628 * var(--u), 92vh) / 2 + min(628 * var(--u), 92vh) * 234.6 / 628) - 56 * var(--u))">
+      <div class="lab-side"><img src="images/mahshuf-side-1.webp?v=2" alt="Chuckie from Rugrats: a red-haired cartoon boy" width="400" height="460" loading="lazy" style="aspect-ratio: 200 / 230"></div>
+    </div>
+    <div class="lab-text-track" style="--x: 23; --top: var(--h-text-2); --w: 128; --next: calc(var(--h-text-3) - 19.2 * var(--u))">
+      <p class="lab-text">Around that time, a friend expecting a baby was worried he'd be born a redhead. It made me <em>ask why red hair is seen as a flaw</em>. <em>Historically, redheads were hunted as witches, and today film and books still cast them as the sidekick or the geek.</em> <strong>I wanted to give them the spotlight they deserve.</strong></p>
+    </div>
+
+    <div class="lab-track mahshuf-track" style="--top: var(--h-phone); --x: 483; --w: 476; --h: 1031">
+      <img class="lab-media" src="images/mahshuf-phone.webp" alt="Mahshuf on a phone" width="952" height="2062" loading="lazy">
+    </div>
+    <div class="lab-side-track lab-side-top" style="--x: 1220; --top: var(--h-phone); --pic-h: 1031; --dy: 0; --side-h: 289.3; --release: calc(var(--h-bag) - (50vh - min(1031 * var(--u), 92vh) / 2 + min(1031 * var(--u), 92vh) * (572 + 305.5) / 1031) - 56 * var(--u))">
+      <div class="lab-side"><img src="images/mahshuf-side-2.webp" alt="An early, colourful idea for the brand: an orange and purple label" width="402" height="570" loading="lazy" style="aspect-ratio: 201 / 285"></div>
+    </div>
+    <div class="lab-side-track lab-side-top" style="--x: 1220; --top: var(--h-phone); --pic-h: 1031; --dy: 293; --side-h: 265.2; --release: calc(var(--h-bag) - (50vh - min(1031 * var(--u), 92vh) / 2 + min(1031 * var(--u), 92vh) * (572 + 305.5) / 1031) - 56 * var(--u))">
+      <div class="lab-side"><img src="images/mahshuf-side-5.webp" alt="An early packaging idea: a dotted box with an orange label and a red-haired face" width="400" height="520" loading="lazy" style="aspect-ratio: 200 / 260"></div>
+    </div>
+    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--h-phone); --pic-h: 1031; --dy: 572; --side-h: 305.5; --release: calc(var(--h-bag) - (50vh - min(1031 * var(--u), 92vh) / 2 + min(1031 * var(--u), 92vh) * (572 + 305.5) / 1031) - 56 * var(--u))">
+      <div class="lab-side"><img src="images/mahshuf-side-3.webp" alt="Another early packaging idea" width="402" height="602" loading="lazy" style="aspect-ratio: 201 / 301"></div>
+    </div>
+    <div class="lab-text-track" style="--x: 19; --top: var(--h-text-3); --w: 132; --next: calc(var(--h-text-4) - 19.2 * var(--u))">
+      <p class="lab-text">My first idea was fun, kooky and colourful. <em>Then I realised it fed the very stereotype I was fighting, that every redhead is quirky</em>. So I went the opposite way: <strong>elite, luxurious, proud.</strong></p>
+    </div>
+
+    <div class="lab-track mahshuf-track" style="--top: var(--h-bag); --x: 208; --w: 1025; --h: 1025">
+      <img class="lab-media" src="images/mahshuf-bag.webp?v=2" alt="A red leather bag" width="2048" height="2048" loading="lazy">
+    </div>
+    <div class="lab-side-track lab-side-top" style="--x: 1078; --top: var(--h-bag); --pic-h: 1025; --dy: 0; --side-h: 135.3">
+      <div class="lab-side"><img src="images/mahshuf-side-4.webp" alt="A Renaissance painting of a procession" width="398" height="264" loading="lazy" style="aspect-ratio: 199 / 132"></div>
+    </div>
+    <div class="lab-text-track" style="--x: 19; --top: var(--h-text-4); --w: 132; --next: calc(var(--h-text-5) - 19.2 * var(--u))">
+      <p class="lab-text">Mahshuf takes the old witch stigma and turns it into <strong>something you'd wear proudly</strong>. <em>Every choice connects Renaissance aristocracy with modern luxury</em>, so the two complement each other rather than clash.</p>
+    </div>
+
+    <div class="lab-track mahshuf-track" style="--top: var(--h-spin); --x: 475; --w: 491; --h: 643">
+      <!-- the spinning bottle (YouTube, link in projects.json): it fills this box like Figma's crop; its still shows until it plays -->
+      <div class="lab-media lab-youtube" data-video="1" role="img" aria-label="A Mahshuf bottle, spinning" style="background: url(images/mahshuf-bottle-spin.webp) center / cover"></div>
+    </div>
+    <div class="lab-text-track" style="--x: 19; --top: var(--h-text-5); --w: 132; --next: calc(var(--pile-out) - 19.91 * var(--u))">
+      <p class="lab-text">The logotype is a <em>witchy</em> illustration mixed with semi-Rashi <strong>letterforms that pull you back in history</strong>. The bottle is tinted brown-orange, echoing both red hair and old-world luxury. With engraved modern white lettering.</p>
+    </div>
+
+    <div class="lab-track mahshuf-track" style="--top: var(--h-package); --x: 470; --w: 502; --h: 879">
+      <img class="lab-media" src="images/mahshuf-package.webp" alt="Mahshuf's paper packaging (turning in the design)" width="1004" height="1758" loading="lazy">
+    </div>
+    <div class="lab-track mahshuf-track" style="--top: var(--h-witch); --x: 559; --w: 323; --h: 325">
+      <img class="lab-media" src="images/mahshuf-witch.webp" alt="Mahshuf's witch: a drawn red-haired girl with stars" width="646" height="649" loading="lazy">
+    </div>
+    <div class="lab-track mahshuf-track" style="--top: var(--h-poster); --x: 230; --w: 980; --h: 588">
+      <img class="lab-media" src="images/mahshuf-poster-wide.webp" alt="Wide Mahshuf poster: a red-haired woman lying among flowers" width="2876" height="1726" loading="lazy">
+    </div>
+    <div class="lab-track mahshuf-track" style="--top: var(--h-magazine); --x: 427; --w: 582; --h: 823">
+      <img class="lab-media" src="images/mahshuf-magazine-final.webp?v=2" alt="Mahshuf on a magazine's back cover: a red-haired woman in a white dress" width="1164" height="1646" loading="lazy">
+    </div>
+
+    <!-- The black end of the page -->
+    <footer class="lab-footer">
+    </footer>
+  </main>
+
+  <!-- The title (its shapes and organic letters) first, then the code that draws it -->
+  <!-- Phones: the rotate prompt and the tap effects (first, so the other scripts can use them) -->
+  <script src="mobile.js?v=20261125a"></script>
+  <script src="phone.js?v=20261128b"></script>
+  <script src="pieces.js?v=20261108h"></script>
+  <script src="mahshuf-title.js?v=20261129a"></script>
+  <script src="lab.js?v=20261129e"></script>
+  <script src="contact.js?v=20261128b"></script>
+  <script src="youtube.js?v=20261129a"></script>
+  <script src="fold-count.js?v=20261129c"></script>
+  <script src="page-change.js?v=20261128c"></script>
+  <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
+  <script src="cursor.js?v=20261127b"></script>
+  <script src="type-texts.js?v=20261129a"></script>
+  <!-- The page shows only from here on (see "page-ready" at the top): after every script, so the texts
+       under the title are already waiting to be typed and the counter has its number (nothing blinks) -->
+  <div id="page-ready"></div>
+</body>
+</html>

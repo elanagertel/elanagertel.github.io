@@ -7,10 +7,13 @@
   // The projects in the order of their numbers on the home page (home.js); null = no page yet
   const PROJECTS = [
     "memory-lab.html",               // 1  The Memory Lab
-    "sense.html",                    // 2  Sense Shopping
+    "mahshuf.html",                  // 2  Mahshuf (it took Sense Shopping's place, Nov 2026)
     "israeli-movie-archive.html",    // 3  The Israeli Movie Archive
     "israeli-cactus.html",           // 4  The Israeli Cactus
     "mea-shearim.html",              // 5  Mea Shearim (The Double Family is not numbered any more)
+    "how-to-be-pretty.html",         // 6  How to Be Pretty
+    "sense.html",                    // 7  Sense Shopping
+    null,                            // 8  The Double Family (no page yet)
   ];
   const twoDigits = (n) => String(n).padStart(2, "0");
   const page = location.pathname.split("/").pop() || "";
@@ -61,7 +64,64 @@
   total.dataset.project = "/  " + twoDigits(PROJECTS.length);
   show(now, String(number || 0), true, false);
   show(total, "/  " + twoDigits(PROJECTS.length), true, false);
+
+  // ----- Typing, like the words in the bar at the top (contact.js) -----
+  // Hovering a number types it out again, letter by letter, with the same bar (it keeps its own style).
+  // (Going from one project to another, the numbers slide out and in with the arrows: page-change.js)
+  // An invisible copy keeps its size while it types, so it never jumps (like the bar's words).
+  const PER_LETTER = 80;   // ms for each letter (like the bar at the top)
+  function typeOut(side, words = side.querySelector(".fold-count-text").textContent) {
+    const ghost = document.createElement("span");
+    ghost.className = "site-nav-ghost";
+    ghost.textContent = words;
+    const box = document.createElement("span");
+    const bar = document.createElement("span");
+    bar.className = "flow-edge-cursor site-nav-bar";
+    bar.textContent = "|";
+    const live = document.createElement("span");
+    live.className = "site-nav-live";
+    live.append(box, bar);
+    const text = document.createElement("span");
+    text.className = "fold-count-text";
+    text.append(ghost, live);
+    side.textContent = "";
+    side.appendChild(text);
+    clearInterval(side.typing);
+    let shown = 0;
+    side.typing = setInterval(() => {
+      shown++;
+      box.textContent = words.slice(0, shown);
+      if (shown >= words.length) {
+        clearInterval(side.typing);
+        side.typing = null;
+        side.textContent = "";   // (typed: back to plain words, the bar goes away)
+        const plain = document.createElement("span");
+        plain.className = "fold-count-text";
+        plain.textContent = words;
+        side.appendChild(plain);
+      }
+    }, PER_LETTER);
+  }
+  const byFinger = () => typeof window.touchedJustNow === "function" && window.touchedJustNow();
+  [now, total].forEach((side) => side.addEventListener("mouseenter", () => {
+    if (!byFinger() && !side.typing) typeOut(side);
+  }));
+
+  // Hovering an arrow: the number on its side types out the number of the project it leads to
+  // (the left arrow: the previous project's number, "1"; the right arrow: the next one's, "/  03"),
+  // and types this page's number back when the mouse leaves
+  [[".project-arrow-prev", -1, now, (n) => String(n)], [".project-arrow-next", 1, total, (n) => "/  " + twoDigits(n)]]
+    .forEach(([selector, step, side, format]) => {
+      const arrow = document.querySelector(selector);
+      const target = number ? neighbour(step) : null;
+      if (!arrow || !target) return;
+      const theirs = format(PROJECTS.indexOf(target) + 1);
+      const mine = () => side.dataset.project;
+      arrow.addEventListener("mouseenter", () => { if (!byFinger()) typeOut(side, theirs); });
+      arrow.addEventListener("mouseleave", () => { if (!byFinger()) typeOut(side, mine()); });
+    });
 })();
+
 
 // ===== While scrolling down: the arrows and the numbers leave through the sides =====
 // They stay while the short texts under the title scroll out; then, as the page goes on scrolling, the left
@@ -81,7 +141,7 @@
   const away = new Map();
   function measure() {
     const texts = [...document.querySelectorAll(".lab-intro")];
-    start = texts.length ? Math.max(...texts.map((el) => el.getBoundingClientRect().bottom + window.scrollY)) : window.innerHeight;
+    start = texts.length ? Math.max(...texts.map((el) => window.introBottom ? window.introBottom(el) : el.getBoundingClientRect().bottom + window.scrollY)) : window.innerHeight;
     [...left, ...right].forEach((el) => {
       const was = el.style.translate;
       el.style.translate = "";
@@ -100,6 +160,10 @@
     [...left, ...right].forEach((el) => {
       const k = el === nextArrow ? out * (1 - back) : out;
       // (while they follow the scrolling, their own slide (styles.css) is off, so they keep up exactly)
+      // (only once they have moved: in place at the top of the page they are left alone, so a slide in
+      // from page-change.js is never stopped)
+      if (!k && !el.dataset.out) return;
+      el.dataset.out = k ? "1" : "";
       el.style.transitionProperty = out > 0 ? "none" : "";
       el.style.translate = k ? `${(away.get(el) || 0) * k}px 0` : "";
     });

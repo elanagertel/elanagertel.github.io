@@ -29,18 +29,23 @@ const ITEMS = [
   // pictures
   // (Figma "MacBook Pro 16 - 80", Nov 2026: Mea Shearim took The Double Family's place, number 5)
   { type: "photo", kind: "mea",     alt: "Mea Shearim", number: 5, caption: "Mea\nShearim", numberAt: [40.54, 12.55], at: [[1705.7, 761.42], [1705.7, 761.42], [1054.42, 634.16]],
-    link: "mea-shearim.html" },   // opens the project page (no planned title moves yet: it opens right away)
-  { type: "photo", kind: "cactus",  alt: "The Israeli Cactus", number: 4, caption: "The Israeli\nCactus", numberAt: [41.54, 11.55], at: [[-434.18, 937.87], [-434.18, 937.87], [350.27, 635.81]],
+    link: "mea-shearim.html", toTitle: "mea" },   // opens the project page (moves: to-mea-moves.js)
+  { type: "photo", kind: "cactus",  alt: "The Israeli Cactus", number: 4, caption: "The Israeli\nCactus", numberAt: [40.54, 12.55], at: [[-434.18, 937.87], [-434.18, 937.87], [350.76, 634.16]],
     link: "israeli-cactus.html", toTitle: "cactus" },   // opens the project page (moves: to-cactus-moves.js)
   { type: "photo", kind: "mind",    alt: "The Memory Lab",  number: 1, caption: "The Memory\nLab", numberAt: [39.54, 11.55], at: [[-391.4, 425.62], [-238.76, 389.96], [490.36, 327.82]],
     link: "memory-lab.html", toTitle: "lab" },          // "mind": opens the project page (moves: to-lab-moves.js)
-  { type: "photo", kind: "sense",   alt: "Sense",           number: 2, caption: "Sense\nShopping", numberAt: [40.59, 12.58], at: [[1764.52, -18.18], [1764.52, -18.18], [1052.93, 19.25]],
-    link: "sense.html", toTitle: "sense" },                // opens the project page (moves: to-sense-moves.js)
-  { type: "photo", kind: "archive", alt: "",                number: 3, caption: "The Israeli\nMovie Archive", at: [[1578.44, 1454.39], [1578.44, 1454.39], [1335.19, 1247.51]] },
+  // (Figma "MacBook Pro 16 - 80", Nov 2026: Mahshuf's picture, 126 × 125, at x 986, y 19)
+  { type: "photo", kind: "sense",   alt: "Mahshuf",         number: 2, caption: "Mahshuf", numberAt: [40.59, 12.58], at: [[1764.52, -18.18], [1764.52, -18.18], [1054.42, 20.32]],
+    link: "mahshuf.html", toTitle: "mahshuf" },            // opens the project page (moves: to-mahshuf-moves.js)
+  // (Figma, Nov 2026: Sense Shopping, number 7, 126 × 126 at x 1249, y 1168)
+  { type: "photo", kind: "shop",    alt: "Sense Shopping",  number: 7, caption: "Sense\nShopping", numberAt: [40.54, 12.55], at: [[1578.44, 1454.39], [1578.44, 1454.39], [1335.69, 1249.06]],
+    link: "sense.html", toTitle: "sense" },               // opens the project page (moves: to-sense-moves.js)
   { type: "photo", kind: "archive", alt: "Israeli Movie Archive", number: 3, caption: "The Israeli\nMovie Archive", numberAt: [40.54, 12.55], at: [[-349.7, 1797.67], [-349.7, 1797.67], [1335.19, 174.9]],
     link: "israeli-movie-archive.html", toTitle: "archive" },   // opens the project page (moves: to-archive-moves.js)
-  { type: "photo", kind: "water-b", alt: "The Memory Lab",  number: 1, caption: "The Memory\nLab", at: [null, null, [344.35, 941.08]] },
-  { type: "photo", kind: "house",   alt: "Double Families", number: 5, caption: "The Double\nFamily", at: [null, null, [689.81, 1614.73]] },
+  // (Figma, Nov 2026: How to Be Pretty, number 6, 126 × 125 at x 328, y 880; The Double Family, number 8)
+  { type: "photo", kind: "pretty",  alt: "How to Be Pretty", number: 6, caption: "How to\nbe Pretty", numberAt: [40.54, 12.55], at: [null, null, [350.76, 941.08]],
+    link: "how-to-be-pretty.html", toTitle: "pretty" },   // opens the project page (moves: to-pretty-moves.js)
+  { type: "photo", kind: "house",   alt: "Double Family",   number: 8, caption: "Double\nFamily", numberAt: [32.54, 19.55], at: [null, null, [689.81, 1614.73]] },
 
   // project names (width in Figma pixels; text centred inside it). They show in the opening only:
   // in the gallery each picture shows its own caption while hovered (see "caption" above)
@@ -63,13 +68,15 @@ const ITEMS = [
 
 // Which picture file each kind of picture uses
 const PHOTO_FILES = {
-  "mea": "gallery-mea.webp",   // Mea Shearim (Figma "Untitled_Artwork 214")
+  "mea": "gallery-mea2.webp",   // Mea Shearim (Figma "IMG_0924", Nov 2026)
+  "shop": "gallery-sense2.webp",   // Sense Shopping (Figma "last one maybe 3")
+  "pretty": "gallery-pretty.webp",   // How to Be Pretty (Figma "yonatan")
   "house": "gallery-house.webp?v=2",   // ?v=2: the new picture, without its background (Figma, Nov 2026)
   "brain": "gallery-brain.webp",
   "archive": "gallery-archive.webp",   // the new picture (Figma "לפיגמה ץץץ"): the Israeli Movie Archive
   "mind": "gallery-brain.webp",   // the same brain picture, cropped differently
-  "cactus": "gallery-cactus.webp",
-  "sense": "gallery-sense.webp",
+  "cactus": "gallery-cactus2.webp",   // the book's front cover (Figma, Nov 2026)
+  "sense": "gallery-mahshuf.webp",   // Mahshuf (Figma, Nov 2026; it was gallery-sense.webp)
   "water-a": "gallery-watercolor.webp",
   "water-b": "gallery-watercolor.webp?v=2",   // ?v=2: the poster without its background (Figma, Nov 2026)
 };
@@ -449,6 +456,9 @@ function titleMoves(name) {
   if (name === "cactus" && typeof TO_CACTUS !== "undefined") return TO_CACTUS;
   if (name === "sense" && typeof TO_SENSE !== "undefined") return TO_SENSE;
   if (name === "archive" && typeof TO_ARCHIVE !== "undefined") return TO_ARCHIVE;
+  if (name === "mea" && typeof TO_MEA !== "undefined") return TO_MEA;
+  if (name === "mahshuf" && typeof TO_MAHSHUF !== "undefined") return TO_MAHSHUF;
+  if (name === "pretty" && typeof TO_PRETTY !== "undefined") return TO_PRETTY;
   return null;
 }
 
@@ -471,6 +481,12 @@ function goToProject(event, i) {
   flow.classList.add("is-leaving");
   if (window.blobCursor) window.blobCursor.release();   // the mouse is an arrow again
   if (foldNow && ITEMS[i].number) foldNow.textContent = String(ITEMS[i].number);
+  // the counter's numbers wait outside the sides; they slide in with the project's arrows (playToTitle)
+  [foldNow, foldTotal].filter(Boolean).forEach((el) => {
+    const box = el.getBoundingClientRect();
+    el.style.transition = "none";
+    el.style.translate = el === foldNow ? `${-(box.right + 20)}px 0` : `${window.innerWidth - box.left + 20}px 0`;
+  });
   document.body.classList.add("is-opening-project");   // the counter grows to the project page's size
   // the plan starts from the shapes this picture spreads out (the mouse is on it): make sure they are there
   const key = PHOTO_SCATTERS[i] ? "scatter-" + i : "scatter";
@@ -600,7 +616,12 @@ function playToTitle(plan, link, shift, size = 1) {
     arrows.appendChild(arrow);
   });
   document.body.appendChild(arrows);
-  setTimeout(() => arrows.classList.add("is-in"), Math.max(0, plan.total - 550));
+  // the counter's numbers come in with them, from the same sides (they wait outside: goToProject)
+  const numbers = [foldNow, foldTotal].filter(Boolean);
+  setTimeout(() => {
+    arrows.classList.add("is-in");
+    numbers.forEach((el) => { el.style.transition = ""; el.style.translate = ""; });
+  }, Math.max(0, plan.total - 550));
 
   // the project page's texts under the title start typing before the title is fully built
   // (type-texts.js draws them where they are on the project page; the project page then goes on typing them)
@@ -664,6 +685,11 @@ function finishOpening() {
 // Show the gallery right away (no animation)
 function showGallery() {
   pieceElements.forEach((piece, i) => place(piece, FLOW_PIECES[i].path[2]));
+  // coming in from another page (or the opening skipped): the top bar types itself out, a word on each beat
+  // (after contact.js has prepared the words, which loads after this file)
+  NAV_BEATS.forEach((selectors, k) => setTimeout(() => selectors.forEach((sel) => {
+    if (window.typeNavIn) window.typeNavIn(document.querySelector(sel));
+  }), 100 + k * 150));
   glideItemsTo(2);
   // coming back from a project page: the shapes and pictures slide in from the edges (page-change.js)
   const flowThings = [...flow.querySelectorAll(".flow-piece, .flow-photo, .flow-name, .flow-year")];
@@ -696,7 +722,10 @@ function slideNavIn() {
   NAV_BEATS.forEach((selectors, k) => {
     setTimeout(() => selectors.forEach((sel) => {
       const el = document.querySelector(sel);
-      if (el) el.classList.add("is-in");
+      if (!el) return;
+      el.classList.add("is-in");
+      // the words of the top bar type themselves out as they slide in (contact.js)
+      if (window.typeNavIn) window.typeNavIn(el);
     }), START_PAUSE + STEP_STARTS[1] + k * BEAT);
   });
 }

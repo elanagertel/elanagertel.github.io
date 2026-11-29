@@ -173,6 +173,9 @@
     live.append(box, bar);
     link.textContent = "";
     link.append(ghost, live);
+    // on the home page the words start empty: they only show as they type themselves in (home.js), so
+    // they never show for a moment first and then disappear (a blink)
+    if (page === "index.html") box.textContent = "";
 
     // types the words again, oblique or regular (the bar has the same slant as the letters)
     let timer = null, oblique = false;
@@ -206,33 +209,23 @@
       link.animate([{ transform: "skewX(-12deg)" }, { transform: "skewX(0deg)" }],
         { duration: 500, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
     }
-    // to oblique without typing: the letters tilt over smoothly (the oblique letters start straightened up
-    // the same way and lean over into their slant)
-    function tilt() {
-      if (oblique) return;
-      clearInterval(timer);
-      timer = null;
-      box.textContent = words;
-      bar.hidden = true;
-      oblique = true;
-      link.classList.add("is-oblique");
-      link.animate([{ transform: "skewX(12deg)" }, { transform: "skewX(0deg)" }],
-        { duration: 500, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
-    }
     const byFinger = () => typeof window.touchedJustNow === "function" && window.touchedJustNow();   // phones: no
     const isContact = link.classList.contains("flow-contact");
     const isHere = link.getAttribute("aria-current") === "page";
     // hovering: it types itself out oblique, so when it is clicked it is already oblique
-    // (Contact me does not type again: it only tilts over to oblique, and its details type out next to it)
+    // (Contact me too: it types itself out oblique while its details type out next to it)
     link.addEventListener("mouseenter", () => {
       if (byFinger() || oblique) return;
-      if (isContact) tilt(); else typeAgain(true);
+      typeAgain(true);
     });
     // leaving: About Me / Home shift back to regular (the page you are on stays oblique);
     // Contact me shifts back once its details start erasing themselves
     if (isContact) link.addEventListener("contact-closing", () => { straighten(); });
     else if (!isHere) link.addEventListener("mouseleave", () => { if (!byFinger()) straighten(); });
     if (isHere) { oblique = true; link.classList.add("is-oblique"); }
+    // arriving on the home page: the word types itself out once (home.js calls it as the word slides in);
+    // the page you are on stays oblique, the others type in regular
+    link.typeIn = () => typeAgain(isHere);
     // leaving this page (a click on a link to another page): its word types back in regular as it goes
     if (isHere) document.addEventListener("click", (event) => {
       const to = event.target.closest("a[href]");
@@ -241,4 +234,44 @@
       if (toPage !== page) straighten();
     });
   });
+
+  // "ELANA GERTEL" at the top left types itself out the same way when the home page comes in (no hover typing)
+  const name = document.querySelector(".site-nav-name");
+  if (name) {
+    const words = name.textContent;
+    name.setAttribute("aria-label", words);
+    const ghost = document.createElement("span");
+    ghost.className = "site-nav-ghost";
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.textContent = words;
+    const box = document.createElement("span");
+    const bar = document.createElement("span");
+    bar.className = "flow-edge-cursor site-nav-bar";
+    bar.textContent = "|";
+    bar.hidden = true;
+    const live = document.createElement("span");
+    live.className = "site-nav-live";
+    live.setAttribute("aria-hidden", "true");
+    live.append(box, bar);
+    box.textContent = page === "index.html" ? "" : words;   // (on the home page: empty until it types)
+    name.textContent = "";
+    name.append(ghost, live);
+    let timer = null;
+    name.typeIn = () => {
+      clearInterval(timer);
+      let shown = 0;
+      box.textContent = "";
+      bar.hidden = false;
+      timer = setInterval(() => {
+        shown++;
+        box.textContent = words.slice(0, shown);
+        if (shown >= words.length) { clearInterval(timer); bar.hidden = true; }
+      }, PER_LETTER);
+    };
+  }
 })();
+
+// Used by home.js: a word in the top bar types itself out as it comes in (only on the home page)
+window.typeNavIn = function (el) {
+  if (el && typeof el.typeIn === "function") el.typeIn();
+};

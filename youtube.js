@@ -16,7 +16,8 @@
   if (!places.length) return;
   const project = location.pathname.split("/").pop().replace(/\.html$/, "");
   // the video's id from a YouTube link (youtu.be/ID or youtube.com/watch?v=ID)
-  const idOf = (url) => (url.match(/(?:youtu\.be\/|[?&]v=|embed\/)([\w-]{11})/) || [])[1];
+  // (youtu.be/ID, youtube.com/watch?v=ID, youtube.com/shorts/ID or an embed link)
+  const idOf = (url) => (url.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/) || [])[1];
 
   // YouTube tells the page what its player is doing (messages from the player, with enablejsapi=1): the
   // player only shows once it is really playing; if it ever stops (the end of a round), it starts again
@@ -38,10 +39,14 @@
     // (just in case the player never answers at all, it shows after a while anyway)
     setTimeout(() => { if (!frame.answered) frame.still.classList.add("is-gone"); }, FALLBACK);
   }
-  const command = (frame, func) => { try { frame.contentWindow.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*"); } catch (e) {} };
+  const command = (frame, func, args = []) => { try { frame.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*"); } catch (e) {} };
   function play(frame) { command(frame, "mute"); command(frame, "playVideo"); }
   // (and every second, until it really plays)
-  setInterval(() => frames.forEach((frame) => { if (frame.answered && !frame.showTimer) play(frame); }), 1000);
+  // (and every second, while it is not playing: not started yet, or stopped without saying so, as a browser
+  // can do to a video out of sight: no word of its time for a moment)
+  setInterval(() => frames.forEach((frame) => {
+    if (frame.answered && (!frame.showTimer || performance.now() - (frame.lastTick || 0) > 1500)) play(frame);
+  }), 1000);
 
   window.addEventListener("message", (event) => {
     if (!/youtube(-nocookie)?\.com$/.test(new URL(event.origin).hostname)) return;
@@ -51,15 +56,31 @@
     if (!frame || !data) return;
     frame.answered = true;
     if (DEBUG && frame.label) frame.label.textContent = "player says: " + event.data.slice(0, 140);
-    const state = data.info && data.info.playerState !== undefined ? data.info.playerState : null;
-    // 1 = playing: YouTube still shows its buttons for a moment after it starts, so it shows a little later
+    const info = data.info || {};
+    const state = info.playerState !== undefined ? info.playerState : null;
+    if (typeof info.duration === "number" && info.duration > 0) frame.duration = info.duration;
+    // The loop, done here instead of by YouTube: just before the end it jumps back to the start and keeps
+    // playing, so YouTube's end, loading or replay screens never come up (only the footage shows)
+    if (typeof info.currentTime === "number") frame.lastTick = performance.now();
+    if (typeof info.currentTime === "number" && frame.duration && info.currentTime > frame.duration - 0.4) {
+      command(frame, "seekTo", [0, true]);
+      command(frame, "playVideo");
+    }
+    // 1 = playing: YouTube still shows its buttons for a moment after it first starts, so the still covers it
+    // until then
     if (state === 1 && !frame.showTimer) frame.showTimer = setTimeout(() => frame.still.classList.add("is-gone"), SHOW_AFTER);
-    // not playing (-1 = not started, 0 = ended, 2 = paused, 5 = ready): tell it to be silent and play
-    // (some browsers do not start it by themselves)
+    // paused (the browser pauses a video that has scrolled out of sight; when it starts again YouTube shows
+    // its buttons for a moment): the still covers it again until it has played a while. (Buffering or the
+    // jump back to the start do not bring it back: they are part of the footage playing.)
+    if (state === 2) {
+      clearTimeout(frame.showTimer);
+      frame.showTimer = null;
+      frame.still.classList.remove("is-gone");
+    }
     if (state !== null && state !== 1 && state !== 3) play(frame);
   });
 
-  fetch("projects.json").then((r) => r.json()).then((projects) => {
+  fetch("projects.json?v=20261129a").then((r) => r.json()).then((projects) => {
     const videos = (projects[project] && projects[project].videos) || [];
     places.forEach((place) => {
       const video = videos[Number(place.dataset.video) - 1];
@@ -116,7 +137,8 @@
         window.addEventListener("resize", fit);
       }
     });
-    // (the pages measure their pictures: let them measure again with the videos' new heights)
-    window.dispatchEvent(new Event("resize"));
+    // (phones size their pictures themselves, phone.js: let them measure again with the videos' heights;
+    // big screens need nothing, and measuring everything again there made the texts blink once)
+    if (document.documentElement.classList.contains("is-phone-portrait")) window.dispatchEvent(new Event("resize"));
   }).catch(() => {});
 })();

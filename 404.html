@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trouble Loading Page — Elana Gertel</title>
+  <!-- GitHub Pages shows this page for any address that does not exist, at any depth (like /a/b/c):
+       so every link and file is read from the site's root -->
+  <base href="/">
+  <!-- The icon in the browser tab: a black square on white -->
+  <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
+  <link rel="stylesheet" href="styles.css?v=20261129j">
+</head>
+<body class="error-page">
+  <!-- The page that shows when an address does not exist (Figma: "MacBook Pro 16' - 85").
+       "404" in the black shapes of the home page, in the middle of the screen. The shapes keep trying to
+       puzzle out and leave the screen, but they get stuck at its edges, try again, and puzzle back into
+       "404" (404.js). -->
+  <main>
+    <h1 class="visually-hidden">Page not found (404)</h1>
+
+    <!-- The shapes (Figma pixels: --x, --y their top left corner in the 1440 × 1024 frame; each one 67.49) -->
+    <div class="error-404" aria-hidden="true">
+      <!-- 4 -->
+      <svg class="error-piece" style="--x: 496.77; --y: 444.43" viewBox="0 0 68 68"><path d="M67.4804 67.4928L-0.000157267 67.4928L67.4932 0"/></svg>
+      <svg class="error-piece" style="--x: 564.26; --y: 444.43" viewBox="0 0 68 68"><path d="M0.19102 0C0.19102 0 0.0636728 0 0 0V67.4929H67.3149C67.3149 67.4929 67.4422 67.4929 67.4932 67.4929V0.0127345H0.19102V0Z"/></svg>
+      <svg class="error-piece" style="--x: 564.26; --y: 511.92" viewBox="0 0 68 68"><path d="M0.19102 0C0.19102 0 0.0636728 0 0 0V67.4929H67.3149C67.3149 67.4929 67.4422 67.4929 67.4932 67.4929V0.0127345H0.19102V0Z"/></svg>
+      <!-- 0 -->
+      <svg class="error-piece" style="--x: 656.77; --y: 444.43" viewBox="0 0 68 68"><path d="M67.3022 0C67.3022 0 67.4295 0 67.4932 0V67.493H0.178436C0.178436 67.493 0.0510712 67.493 0.000137329 67.493V67.3274C0.000137329 30.1554 30.1301 0.0127275 67.3022 0.0127275V0Z"/></svg>
+      <svg class="error-piece" style="--x: 724.26; --y: 444.43" viewBox="0 0 68 68"><path d="M0.19101 0C0.19101 0 0.0636727 0 0 0V67.493H67.3147C67.3147 67.493 67.4421 67.493 67.493 67.493V67.3274C67.493 30.1554 37.3631 0.0127275 0.19101 0.0127275V0Z"/></svg>
+      <svg class="error-piece" style="--x: 656.77; --y: 511.92" viewBox="0 0 68 68"><path d="M67.3022 67.4922C67.3022 67.4922 67.4295 67.4922 67.4932 67.4922V-0.000793457H0.178436C0.178436 -0.000793457 0.0510712 -0.000793457 0.000137329 -0.000793457V0.164742C0.000137329 37.3368 30.1301 67.4795 67.3022 67.4795V67.4922Z"/></svg>
+      <svg class="error-piece" style="--x: 724.26; --y: 511.92" viewBox="0 0 68 68"><path d="M0.19101 67.4922C0.19101 67.4922 0.0636727 67.4922 0 67.4922V-0.000793457H67.3147C67.3147 -0.000793457 67.4421 -0.000793457 67.493 -0.000793457V0.164742C67.493 37.3368 37.3631 67.4795 0.19101 67.4795V67.4922Z"/></svg>
+      <!-- 4 -->
+      <svg class="error-piece" style="--x: 807.75; --y: 444.43" viewBox="0 0 68 68"><path d="M67.4804 67.4928L-0.000157267 67.4928L67.4932 0"/></svg>
+      <svg class="error-piece" style="--x: 875.25; --y: 444.43" viewBox="0 0 68 68"><path d="M0.19102 0C0.19102 0 0.0636728 0 0 0V67.4929H67.3149C67.3149 67.4929 67.4422 67.4929 67.4932 67.4929V0.0127345H0.19102V0Z"/></svg>
+      <svg class="error-piece" style="--x: 875.25; --y: 511.92" viewBox="0 0 68 68"><path d="M0.19102 0C0.19102 0 0.0636728 0 0 0V67.4929H67.3149C67.3149 67.4929 67.4422 67.4929 67.4932 67.4929V0.0127345H0.19102V0Z"/></svg>
+    </div>
+
+    <!-- The counter on both sides, like on the project pages (Figma: "0" and "/  00") -->
+    <p class="fold-count fold-count-now" aria-hidden="true">0</p>
+    <p class="fold-count fold-count-total" aria-hidden="true">/  00</p>
+
+    <!-- Bottom left (Figma: x 65, y 937; Helvetica bold oblique) -->
+    <p class="error-title">Trouble Loading Page&nbsp; /</p>
+  </main>
+
+  <!-- The bar at the top, like on every page. Hovering "Contact me" types out the contact details (contact.js). -->
+  <nav class="site-nav" aria-label="Site">
+    <p class="site-nav-item flow-contact" style="--x: 985.5">Contact me&nbsp; /</p>
+    <a class="site-nav-item site-nav-about" style="--x: 593" href="about.html">About Me  /</a>
+    <a class="site-nav-item site-nav-home" style="--x: 328.5" href="index.html?gallery">Home  /</a>
+    <a class="site-nav-item site-nav-name" href="index.html">ELANA GERTEL</a>
+  </nav>
+
+  <!-- Phones: the rotate prompt, the tap effects and the phone's menu -->
+  <script src="mobile.js?v=20261125a"></script>
+  <script src="phone.js?v=20261128b"></script>
+  <script src="contact.js?v=20261128b"></script>
+  <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
+  <script src="cursor.js?v=20261127b"></script>
+  <script src="404.js?v=20261129a"></script>
+</body>
+</html>

@@ -23,7 +23,11 @@ const groups = O.map(() => []);
 P.forEach((p) => {
   const cx = p[2] + CELL / 2, cy = p[3] + CELL / 2;
   let best = 0, bestD = Infinity;
-  mids.forEach((m, i) => { const d = Math.hypot(m[0] - cx, m[1] - cy); if (d < bestD) { bestD = d; best = i; } });
+  // (only letters on the same row: a piece never belongs to a letter in the row above or below)
+  mids.forEach((m, i) => {
+    if (Math.abs(m[1] - cy) > CELL * 1.2) return;
+    const d = Math.hypot(m[0] - cx, m[1] - cy); if (d < bestD) { bestD = d; best = i; }
+  });
   groups[best].push(p);
 });
 // the first of each letter in the archive title, measured from its top left corner

@@ -45,5 +45,46 @@
         "title": "Israeli Movie Archive: the index"
       }
     ]
+  },
+  "how-to-be-pretty": {
+    "title": "How to Be Pretty",
+    "page": "how-to-be-pretty.html",
+    "videos": [
+      {
+        "url": "https://youtu.be/pwe6XeJsEa0",
+        "ratio": "16:9",
+        "title": "How to Be Pretty"
+      }
+    ]
+  },
+  "sense": {
+    "title": "Sense Shopping",
+    "page": "sense.html",
+    "videos": [
+      {
+        "url": "https://youtube.com/shorts/j_si7yggyx4",
+        "ratio": "16:9",
+        "title": "Sense: the app (screen recording)",
+        "fit": "cover"
+      },
+      {
+        "url": "https://youtu.be/RXTkSaDcWvY",
+        "ratio": "4:3",
+        "title": "Sense: an intentional, wellbeing shopping experience (landing page)",
+        "fit": "cover"
+      }
+    ]
+  },
+  "mahshuf": {
+    "title": "Mahshuf",
+    "page": "mahshuf.html",
+    "videos": [
+      {
+        "url": "https://youtube.com/shorts/HpSWYWt7eMg",
+        "ratio": "1080:1446",
+        "title": "Mahshuf: the spinning bottle",
+        "fit": "cover"
+      }
+    ]
   }
 }
