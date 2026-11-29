@@ -222,11 +222,42 @@
       const item = [...rail.children].find((el) => el.matches(".lab-side, img, .mea-side-box"));
       if (item) item.classList.add("phone-side-item");
     }));
+    // each row: its pictures all the same height, each as wide as its own shape needs, 8 apart, from the
+    // left margin; one height for every row of the page (as tall as fits: a row of three still fits the
+    // width, at most 150 Figma pixels)
+    const shapeOf = (track) => {
+      const item = track.querySelector(".phone-side-item");
+      const img = item && (item.matches("img") ? item : item.querySelector("img"));
+      const [w, h] = ((img && img.style.aspectRatio) || "").split("/").map(parseFloat);
+      if (w && h) return w / h;
+      if (img && img.naturalWidth) return img.naturalWidth / img.naturalHeight;
+      if (img && img.getAttribute("width")) return img.getAttribute("width") / img.getAttribute("height");
+      return 200.1 / 168.3;   // (Mea Shearim's dancing figure: a box of its own shape)
+    };
+    function sizeRows() {
+      const pp = window.innerWidth / 393, room = 358 * pp, gap = 8 * pp;
+      const rowH = Math.min(150 * pp, ...sideGroups.map((group) =>
+        (room - gap * (group.length - 1)) / group.reduce((sum, track) => sum + shapeOf(track), 0)));
+      sideGroups.forEach((group) => {
+        let left = 0;
+        group.forEach((track) => {
+          const width = rowH * shapeOf(track);
+          track.style.setProperty("--item-w", `${width}px`);
+          track.style.setProperty("--item-left", `${left}px`);
+          left += width + gap;
+        });
+      });
+    }
+    if (sideGroups.length) {
+      sizeRows();
+      (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(sizeRows);
+    }
     // where each row lets go: where the next row's first picture starts, or the end of the last part
     function placeSideRails() {
       if (!root.classList.contains("is-phone-portrait")) return;
       const lastPart = parts[parts.length - 1].el;
-      const end = lastPart.offsetTop + lastPart.offsetHeight;
+      // (the last row lets go a little before the pile does: window.phoneEnd, below)
+      const end = window.phoneEnd ? window.phoneEnd.sidesOut - lab.offsetTop : lastPart.offsetTop + lastPart.offsetHeight;
       sideGroups.forEach((group, g) => {
         const letGo = g + 1 < sideGroups.length ? sideGroups[g + 1][0].offsetTop : end;
         group.forEach((track) => {
@@ -255,20 +286,48 @@
       window.addEventListener("load", placeSideRails);
       new ResizeObserver(placeSideRails).observe(lab);
     }
-    // At the end: once the last paragraph has scrolled out, the pictures let go and scroll out too (all
-    // together), so the title shows again; then the black end comes in over it, revealing the next title
+    // ----- The end (like the big version) -----
+    // Once the last picture has come up and settled (and the last paragraph has gone out at the top), it
+    // stays a moment; the last row of small pictures leaves first; then all the pictures let go and scroll
+    // out together, and the black end comes up right behind them.
+    // (Measured on the page as it is laid out: where things are before they stick, in page pixels.)
     const media = parts.map((part) => part.el).filter((el) => isMedia(el) && !el.classList.contains("phone-side"));
-    const last = parts.length ? parts[parts.length - 1].el : null;
-    if (media.length && last && !isMedia(last)) {
-      lab.classList.add("phone-has-media");   // (more room before the black end, styles.css)
-      const letGo = () => {
-        // (once the last paragraph's bottom has passed the top of the screen, they move up with the page)
-        const past = Math.min(0, last.getBoundingClientRect().bottom);
-        media.forEach((el) => { el.style.translate = past ? `0 ${past}px` : ""; });
-      };
-      window.addEventListener("scroll", letGo, { passive: true });
-      (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(letGo);
-      letGo();
+    const endBlack = lab.querySelector(".lab-footer");   // (the black end)
+    const natural = (el) => {   // (an element's place on the page before it sticks)
+      const was = el.style.position;
+      el.style.position = "relative";
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      el.style.position = was;
+      return top;
+    };
+    function planEnd() {
+      if (!root.classList.contains("is-phone-portrait") || !media.length || !endBlack) return;
+      const H = lab.querySelector(".lab-first-track").offsetHeight || window.innerHeight;   // (the screen: 100svh)
+      const lastMedia = media[media.length - 1];
+      const settled = natural(lastMedia) - (parseFloat(lastMedia.style.top) || 0);   // (when it has stuck)
+      // the last paragraph after it: once its bottom has gone out at the top
+      const texts = parts.map((part) => part.el).filter((el) => el.matches(".lab-text-track"));
+      const lastText = texts.length ? texts[texts.length - 1] : null;
+      const textGone = lastText ? natural(lastText) + lastText.offsetHeight : 0;
+      const letGo = Math.max(settled + 0.5 * H, textGone + 0.1 * H);
+      window.phoneEnd = { letGo, sidesOut: letGo + 0.6 * H - 20 * (window.innerWidth / 393) };
+      // the black end: its top at the bottom of the screen a tenth of a screen after the pile lets go
+      endBlack.style.marginTop = "0px";
+      const flowTop = natural(endBlack);
+      endBlack.style.marginTop = `${Math.max(0, letGo + 1.1 * H - flowTop)}px`;
+    }
+    const letGoPile = () => {
+      if (!window.phoneEnd) return;
+      const past = Math.max(0, window.scrollY - window.phoneEnd.letGo);
+      media.forEach((el) => { el.style.translate = past ? `0 ${-past}px` : ""; });
+    };
+    if (media.length && endBlack) {
+      lab.classList.add("phone-has-media");
+      const replan = () => { planEnd(); if (typeof placeSideRails === "function" && sideGroups.length) placeSideRails(); letGoPile(); };
+      window.addEventListener("phone-pictures-placed", replan);
+      window.addEventListener("load", replan);
+      window.addEventListener("scroll", letGoPile, { passive: true });
+      (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(replan);
     }
 
     // The short texts, on the first screen (Figma "iPhone 16 - 7"): the school at the top left, its bottom

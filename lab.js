@@ -83,14 +83,31 @@ const INTRO_PAUSE = 30;   // px of scrolling between the texts leaving and the n
 // for --title-wait of scrolling, so it never shakes); browsers that cannot do that get it from here
 // instead (--hold, moved on every scroll). (It is moved with "transform", so page-change.js can still
 // slide it in and out with "translate".)
+// On the phone held upright it waits, then goes up just UNDER the first picture (its top under the picture's
+// bottom left corner); when the picture stops, it stays under it a moment, then scrolls up and out. That is
+// moved from here, on every scroll (phoneTitle, measured in placeIntroOut).
 const smallTitle = document.querySelector(".lab > .lab-intro-italic");
 let titleWait = 0;   // px of scrolling it waits (measured below)
-const titleHeld = () => Math.min(Math.max(window.scrollY, 0), titleWait);   // how far it is held down now
+let phoneTitle = null;   // (the phone: where the name and the first picture are, placeIntroOut)
+const onPhone = () => document.documentElement.classList.contains("is-phone-portrait");
+function phoneHold() {
+  const p = phoneTitle, s = Math.max(window.scrollY, 0);
+  if (!p) return 0;
+  // the picture's bottom on the screen (it stops at its sticky place) and the name just under it
+  const pictureBottom = Math.max(p.stuckBottom, p.pictureBottom - s);
+  const y = s < p.letGo ? Math.min(p.nameTop, pictureBottom + p.gap)
+    : Math.min(p.nameTop, p.stuckBottom + p.gap) - (s - p.letGo);   // (then it scrolls up and out)
+  return y - (p.nameTop - s);   // (how far it is held down)
+}
+let heldNow = 0;
+const titleHeld = () => onPhone() ? heldNow : Math.min(Math.max(window.scrollY, 0), titleWait);   // how far it is held down now
 const SCROLL_DRIVEN = window.CSS && CSS.supports("animation-timeline: scroll()");
 function holdTitle() {
-  if (smallTitle) smallTitle.style.setProperty("--hold", titleHeld() + "px");
+  if (!smallTitle) return;
+  if (onPhone()) heldNow = phoneHold();
+  smallTitle.style.setProperty("--hold", titleHeld() + "px");
 }
-if (smallTitle && !SCROLL_DRIVEN) {
+if (smallTitle) {
   window.addEventListener("scroll", holdTitle, { passive: true });
   (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(holdTitle);
 }
@@ -113,6 +130,7 @@ function placeIntroOut() {
   // the small name waits until the first picture's top edge reaches its own top edge
   // (both measured where they are on the page, without any scrolling or waiting)
   titleWait = 0;
+  phoneTitle = null;
   // (the first picture you scroll to: on the phone the parts are put in the big version's order, phone.js)
   const tracks = [...document.querySelectorAll("#lab > .lab-track")];
   const firstTrack = document.documentElement.classList.contains("is-phone-portrait")
@@ -144,9 +162,17 @@ function placeIntroOut() {
     }
     const nameTop = smallTitle.getBoundingClientRect().top + window.scrollY - titleHeld();
     titleWait = Math.max(0, Math.round(pictureTop - nameTop));
+    if (onPhone()) {
+      // (the phone: the picture sticks at its track's "top"; the name goes up under its bottom)
+      const stuckTop = parseFloat(firstTrack.style.top) || 0, height = firstTrack.offsetHeight;
+      const pp = window.innerWidth / 393;
+      phoneTitle = { nameTop, pictureBottom: pictureTop + height, stuckBottom: stuckTop + height,
+        gap: 12 * pp, letGo: pictureTop - stuckTop + 0.3 * window.innerHeight };
+      titleWait = 0;
+    }
   }
   lab.style.setProperty("--title-wait", titleWait + "px");
-  if (!SCROLL_DRIVEN) holdTitle();
+  holdTitle();
 }
 placeIntroOut();
 document.fonts.ready.then(placeIntroOut);
@@ -169,11 +195,12 @@ if (whiteLayer) {
     const footerTop = footer.getBoundingClientRect().top;
     const cut = footerTop - whiteLayer.getBoundingClientRect().top;
     whiteLayer.style.clipPath = `inset(${Math.max(0, cut)}px 0 0 0)`;
-    // the bar at the top, the counter and the left arrow belong to the project, not to the black end with
-    // the next project's name: they stay where they are, and the black end comes up over them and covers
-    // them (only the right arrow stays: on the black it leads to the next project)
-    // (everything of them below the top of the black end is cut off, like the black title)
-    const covered = keepBlack ? [] : [...document.querySelectorAll(".site-nav-item, .fold-count, .project-arrow-prev, .phone-name, .phone-menu-button")];
+    // the counter and the left arrow belong to the project, not to the black end with the next project's
+    // name: they stay where they are, and the black end comes up over them and covers them (only the right
+    // arrow stays: on the black it leads to the next project). (Everything of them below the top of the black
+    // end is cut off, like the black title.) The bar at the top stays on the screen the whole time: over the
+    // black it shows white.
+    const covered = keepBlack ? [] : [...document.querySelectorAll(".fold-count, .project-arrow-prev")];
     [...blackParts(), ...covered].forEach((el) => {
       const box = el.getBoundingClientRect();
       const below = box.bottom - footerTop;   // how much of it lies over the black end

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
-  <link rel="stylesheet" href="styles.css?v=20261129ze">
+  <link rel="stylesheet" href="styles.css?v=20261129zo">
   <!-- Show the page only once the title is drawn (the marker "page-ready" comes after the scripts),
        so coming from the home page the title is simply there, without blinking -->
   <link rel="expect" href="#page-ready" blocking="render">
@@ -139,16 +139,16 @@ AI, Branding</p>
       <p class="lab-text">Around that time, a friend expecting a baby was worried he'd be born a redhead. It made me <em>ask why red hair is seen as a flaw</em>. <em>Historically, redheads were hunted as witches, and today film and books still cast them as the sidekick or the geek.</em> <strong>I wanted to give them the spotlight they deserve.</strong></p>
     </div>
 
-    <div class="lab-track mahshuf-track" style="--top: var(--h-phone); --x: 354; --w: 733; --h: 1298">
+    <div class="lab-track mahshuf-track stick-bottom" style="--top: var(--h-phone); --x: 354; --w: 733; --h: 1298">
       <img class="lab-media" src="images/mahshuf-phone-crop.webp" alt="Mahshuf on a phone" width="1355" height="2400" loading="lazy">
     </div>
-    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--h-phone); --pic-h: 1298; --pic-fit: var(--f-phone); --side-w: 202; --side-h: 285; --release: var(--phone-out)">
+    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--h-phone); --pic-h: 1298; --settled: calc(var(--h-phone) - 50vh - 492 * var(--fu) + var(--f-phone)); --side-w: 202; --side-h: 285; --release: var(--phone-out)">
       <div class="lab-side"><img src="images/mahshuf-side-2.webp" alt="An early, colourful idea for the brand: an orange and purple label" width="402" height="570" loading="lazy" style="aspect-ratio: 202 / 285"></div>
     </div>
-    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--h-phone); --pic-h: 1298; --pic-fit: var(--f-phone); --n: 1; --at: 304; --at-sum: 0; --side-w: 202; --side-h: 262.5; --release: var(--phone-out)">
+    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--h-phone); --pic-h: 1298; --settled: calc(var(--h-phone) - 50vh - 492 * var(--fu) + var(--f-phone)); --n: 1; --at: 304; --at-sum: 0; --side-w: 202; --side-h: 262.5; --release: var(--phone-out)">
       <div class="lab-side"><img src="images/mahshuf-side-5.webp" alt="An early packaging idea: a dotted box with an orange label and a red-haired face" width="400" height="520" loading="lazy" style="aspect-ratio: 202 / 262.5"></div>
     </div>
-    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--h-phone); --pic-h: 1298; --pic-fit: var(--f-phone); --n: 2; --at: 585.5; --at-sum: 304; --side-w: 202; --side-h: 302.5; --release: var(--phone-out)">
+    <div class="lab-side-track lab-side-top" style="--x: 1219; --top: var(--h-phone); --pic-h: 1298; --settled: calc(var(--h-phone) - 50vh - 492 * var(--fu) + var(--f-phone)); --n: 2; --at: 585.5; --at-sum: 304; --side-w: 202; --side-h: 302.5; --release: var(--phone-out)">
       <div class="lab-side"><img src="images/mahshuf-side-3.webp" alt="Another early packaging idea" width="402" height="602" loading="lazy" style="aspect-ratio: 202 / 302.5"></div>
     </div>
     <div class="lab-text-track" style="--top: var(--h-text-3); --w: 132; --next: calc(var(--h-text-4) - 19.2 * var(--u))">
@@ -167,8 +167,8 @@ AI, Branding</p>
 
     <div class="lab-track mahshuf-track" style="--top: var(--h-spin); --x: 396; --w: 649; --h: 849">
       <!-- the spinning bottle: a video file on the site itself (no YouTube), silent and on a loop, without its
-           background: only the bottle shows (its outline, images/mahshuf-bottle-mask.png, cuts it out) -->
-      <div class="lab-media lab-video-box lab-video-bottle">
+           background: only the bottle shows (keyed-video.js) -->
+      <div class="lab-media lab-video-box" data-cut-out="bottle">
         <video src="images/mahshuf-bottle-spin.mp4" autoplay muted loop playsinline preload="auto" aria-label="A Mahshuf bottle, spinning"></video>
       </div>
     </div>
@@ -179,7 +179,7 @@ AI, Branding</p>
     <div class="lab-track mahshuf-track" style="--top: var(--h-package); --x: 470; --w: 502; --h: 879">
       <!-- the paper package turning: a video file on the site itself, silent and on a loop, a little bigger than
            its box (--zoom) like Figma's crop, without its background: only the package shows (keyed-video.js) -->
-      <div class="lab-media lab-video-box" data-cut-out style="--zoom: 1.124">
+      <div class="lab-media lab-video-box" data-cut-out="package" style="--zoom: 1.124">
         <video src="images/mahshuf-package-spin.mp4" autoplay muted loop playsinline preload="auto" aria-label="Mahshuf's paper packaging, turning"></video>
       </div>
     </div>
@@ -201,13 +201,13 @@ AI, Branding</p>
   <!-- The title (its shapes and organic letters) first, then the code that draws it -->
   <!-- Phones: the rotate prompt and the tap effects (first, so the other scripts can use them) -->
   <script src="mobile.js?v=20261129b"></script>
-  <script src="phone.js?v=20261129g"></script>
+  <script src="phone.js?v=20261129j"></script>
   <script src="pieces.js?v=20261108h"></script>
   <script src="mahshuf-title.js?v=20261129a"></script>
-  <script src="lab.js?v=20261129q"></script>
+  <script src="lab.js?v=20261129s"></script>
   <script src="contact.js?v=20261128b"></script>
   <!-- The turning package without its background -->
-  <script src="keyed-video.js?v=20261129b"></script>
+  <script src="keyed-video.js?v=20261129e"></script>
   <script src="youtube.js?v=20261129b"></script>
   <script src="fold-count.js?v=20261129d"></script>
   <script src="page-change.js?v=20261128c"></script>

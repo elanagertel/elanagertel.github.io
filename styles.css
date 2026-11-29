@@ -1433,6 +1433,13 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
   }
 }
 
+/* (on the phone held upright it is moved from lab.js instead: it goes up under the first picture) */
+@supports (animation-timeline: scroll()) {
+  .is-phone-portrait .lab > .lab-intro-italic {
+    animation: none;
+  }
+}
+
 @keyframes title-wait {
   from { transform: translateY(0); }
   to   { transform: translateY(var(--title-wait, 30vh)); }
@@ -1564,8 +1571,10 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
        --stack-end: where the middle of the pile is when it lets go (the last picture's start,
                     plus one more step, plus half its height);
        --pile-h:    the height of the tallest picture in the pile (Figma pixels).
-     The black end starts once the whole pile has left the screen, plus a short pause. */
-  --end: calc(var(--stack-end) + var(--pile-h) / 2 * var(--u) + 100vh + 250 * var(--u));
+     The black end comes up from the bottom of the screen right behind the pile, while the pile scrolls away
+     (the pile lets go at --stack-end minus half a screen; the black's top is at the bottom of the screen a
+     tenth of a screen later). */
+  --end: calc(var(--stack-end) + 60vh);
   /* THE GAP: how far you scroll from one thing (a picture, a video, a paragraph) to the next, the same on
      every project page: half a screen. (After a paragraph, at least its height + 19.91, so it has
      reached its place at the bottom before the next thing comes in.) */
@@ -1582,12 +1591,12 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
      many times its Figma size takes the same part of the screen as in Figma (Mahshuf) */
   --fu: min(var(--u), calc(100vh / 1024));
   /* THE SMALL PICTURES ON THE RIGHT stick in the same spot on every page (Figma: the picture on the first
-     screen of "the memory lab"): their top 39 from the top of the screen, their right edge on the right
+     screen of "the memory lab"): their top 19 from the top of the screen, their right edge on the right
      line (x 1375), each as wide as in Figma (about 200: never left of the line at x 1175; narrower ones
      stand further right). --side-u: one Figma pixel of them (smaller on a short screen, so the tallest
      column, Mahshuf's three, 888, still fits) */
-  --side-u: min(var(--u), calc(100vh / 967));
-  --side-top: calc(39 * var(--side-u));
+  --side-u: min(var(--u), calc(100vh / 947));
+  --side-top: calc(19 * var(--side-u));
   /* A paragraph that comes up with the first picture starts this much lower than the picture: the project's
      small name (bottom left of the first screen) goes up level with the picture's top left corner, and the
      paragraph comes up under it (the name's one line, 12 × 1.24, plus one empty line, like between paragraphs) */
@@ -1758,18 +1767,12 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
   pointer-events: none;
 }
 
-/* The bottle without its background: its outline (the same in every frame) is a mask over the video, placed
-   exactly like the video itself (cover, in the middle) */
-.lab-video-bottle video {
-  -webkit-mask: url(images/mahshuf-bottle-mask.png) center / cover no-repeat;
-  mask: url(images/mahshuf-bottle-mask.png) center / cover no-repeat;
-}
-
-/* The package without its background (keyed-video.js): the video plays hidden, and the canvas shows only
-   the package, cut out of each frame */
-/* (on the phone the box is not sticky itself: it still holds the canvas in place) */
+/* The bottle and the package without their background (keyed-video.js): the video plays hidden, and the
+   canvas shows only the object, cut out of each frame */
+/* (on the phone the box is not sticky itself: it still holds the canvas in place, without moving) */
 .is-phone-portrait .lab-video-box.is-cut-out {
   position: relative;
+  top: auto;
 }
 
 .lab-video-box.is-cut-out video {
@@ -1826,7 +1829,7 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
   --c-side:    calc(var(--c-fold-8) + var(--c-step));          /* the picture column (Frame 140) */
   /* the column's three pictures (.lab-side-top) come up one at a time and stick at the top right; the back
      cover starts coming up a pause after the third one has stuck (they stand at 0, 351.2 and 603.7) */
-  --c-back:    calc(var(--c-side) + 300vh + 3 * var(--pause) - (117 + 351.2 + 603.7) * var(--side-u));
+  --c-back:    calc(var(--c-side) + 300vh + 3 * var(--pause) - (57 + 351.2 + 603.7) * var(--side-u));
   --c-text-4:  var(--c-back);     /* (the last paragraph with the back cover) */
   /* Where the middle of the pile is when it lets go: the back cover (1059 tall) stays one more gap */
   --stack-end: calc(var(--c-back) + var(--text-gap) + 1059 / 2 * var(--u));
@@ -1953,13 +1956,13 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
      after its picture has settled, and after each one before it has come up (a screen minus where it stops)
      and stuck, a pause later */
   --enter: calc(var(--settled) + var(--pause) + var(--n, 0) * (100vh + var(--pause))
-    - (39 * var(--n, 0) + var(--at-sum, 0) * var(--k)) * var(--side-u));
+    - (19 * var(--n, 0) + var(--at-sum, 0) * var(--k)) * var(--side-u));
   justify-content: flex-start;
   top: calc(var(--enter) + 100vh);   /* (it shows at the bottom of the screen at --enter) */
   /* --release: how far the page has scrolled when it lets go: when the next small pictures come up and push
-     it out (the page sets it), or else together with the pile (the pile lets go at --stack-end minus half a
-     screen) */
-  height: calc(var(--release, calc(var(--stack-end) - 50vh)) + var(--stick) + var(--side-h) * var(--k) * var(--side-u) - var(--enter) - 100vh);
+     it out (the page sets it), or else (the last ones) half a screen before the pile lets go, so they have
+     left before the pile goes (the pile lets go at --stack-end minus half a screen) */
+  height: calc(var(--release, calc(var(--stack-end) - 100vh)) + var(--stick) + var(--side-h) * var(--k) * var(--side-u) - var(--enter) - 100vh);
 }
 
 .lab-side-top .lab-side {
@@ -2118,10 +2121,12 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
   /* a picture with small pictures beside it: it settles, then (a pause later each) its small pictures come
      up one by one from the bottom of the screen and stick at the top right (.lab-side-top); the next picture
      starts coming up a pause after the last one has stuck. (n small pictures, at --at 0, a, b…:
-     -50vh + half the picture + (n + 1) × (a screen + a pause) - (39 × n + 0 + a + b…) small-picture pixels) */
-  --after-banners: calc(250vh + var(--f-banners) / 2 + 3 * var(--pause) - (78 + 159) * var(--side-u));            /* two, at 0, 159 */
-  --after-phone:   calc(350vh + var(--f-phone) / 2 + 4 * var(--pause) - (117 + 304 + 585.5) * var(--side-u));   /* three, at 0, 304, 585.5 */
-  --after-bag:     calc(150vh + var(--f-bag) / 2 + 2 * var(--pause) - 39 * var(--side-u));                               /* one */
+     -50vh + half the picture + (n + 1) × (a screen + a pause) - (19 × n + 0 + a + b…) small-picture pixels) */
+  --after-banners: calc(250vh + var(--f-banners) / 2 + 3 * var(--pause) - (38 + 159) * var(--side-u));            /* two, at 0, 159 */
+  /* (the phone is taller than the screen: it settles once its bottom has come up to the line where the other
+     pictures' bottoms are, 492 below the middle, instead of in the middle: .stick-bottom) */
+  --after-phone:   calc(350vh + (var(--f-phone) - 492 * var(--fu)) + 4 * var(--pause) - (57 + 304 + 585.5) * var(--side-u));   /* three, at 0, 304, 585.5 */
+  --after-bag:     calc(150vh + var(--f-bag) / 2 + 2 * var(--pause) - 19 * var(--side-u));                               /* one */
   --after-spin:    calc(50vh + var(--f-spin) / 2 + var(--pause));
   --after-package: calc(50vh + var(--f-package) / 2 + var(--pause));
   --after-witch:   calc(50vh + var(--f-witch) / 2 + var(--pause));
@@ -2146,12 +2151,12 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
   --stack-end: calc(var(--h-magazine) + var(--f-magazine) / 2 + 50vh);
   /* the small pictures beside a picture are pushed out by the next ones: they let go when the first of the
      next ones (coming up from the bottom of the screen) reaches 56 under the lowest of them */
-  --banners-out: calc(var(--h-phone) + 50vh + var(--f-phone) / 2 + var(--pause) - (39 + 303 + 56) * var(--side-u));   /* (the two: 303 tall) */
-  --phone-out:   calc(var(--h-bag) + 50vh + var(--f-bag) / 2 + var(--pause) - (39 + 888 + 56) * var(--side-u));       /* (the three: 888 tall) */
+  --banners-out: calc(var(--h-phone) + 50vh + (var(--f-phone) - 492 * var(--fu)) + var(--pause) - (19 + 303 + 56) * var(--side-u));   /* (the two: 303 tall) */
+  --phone-out:   calc(var(--h-bag) + 50vh + var(--f-bag) / 2 + var(--pause) - (19 + 888 + 56) * var(--side-u));       /* (the three: 888 tall) */
 }
 
 /* each group: its place across (centred where Figma has it), its turn in the pile (--n) */
-.mahshuf .mahshuf-track {
+html:not(.is-phone-portrait) .mahshuf .mahshuf-track {
   --fit: calc(var(--h) * var(--fu));   /* its height on the screen: its Figma size (the frame fitted on the screen) */
   z-index: 3;
   left: calc((var(--x) + var(--w) / 2) * var(--u));
@@ -2159,12 +2164,24 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
   bottom: calc(100% - var(--stack-end) - var(--fit) / 2);   /* (all of them let go together) */
 }
 
-.mahshuf .mahshuf-track .lab-media {
+/* (the big version: the phone sizes and places its pictures itself, phone.js) */
+html:not(.is-phone-portrait) .mahshuf .mahshuf-track .lab-media {
   top: calc(50vh - var(--fit) / 2);
   width: calc(var(--fit) * var(--w) / var(--h));   /* (its own shape, at the height it fits) */
   height: var(--fit);
   aspect-ratio: calc(var(--w) / var(--h));
   translate: -50% 0;   /* (centred on its place) */
+}
+
+/* A picture taller than the screen (the phone): it scrolls up until its bottom reaches the line where the
+   other pictures' bottoms are (492 Figma pixels below the middle of the screen: 20 above the bottom of the
+   Figma frame), and sticks there; its track ends so it still lets go together with the pile */
+html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom {
+  bottom: calc(100% - var(--stack-end) - 492 * var(--fu));
+}
+
+html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
+  top: calc(50vh + 492 * var(--fu) - var(--fit));
 }
 
 /* a row of pictures side by side, each as wide as its own shape needs, the gaps like in Figma */
@@ -2204,11 +2221,11 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
      apart, and stick at the top right like on every page (they stand at 0, 226 and 483 in the column);
      a gap after the last one has stuck, all of them let go */
   --m-settled: calc(var(--m-video) - 50vh + 270 * var(--u));
-  --stack-end: calc(var(--m-settled) + 3 * var(--pause) + 300vh - (117 + 223.8 + 479.4) * var(--side-u) + 50vh + var(--gap));
+  --stack-end: calc(var(--m-settled) + 3 * var(--pause) + 300vh - (57 + 223.8 + 479.4) * var(--side-u) + 100vh + var(--gap));   /* (the pictures stay a gap, leave, then the video goes) */
 }
 
 /* The pictures on the right (Figma Frame 222: 200.1 wide, tops 0, 223.8 and 479.4 in the column), in the same
-   spot as on every page: the right edge on the right line (x 1375), the top 39 from the top.
+   spot as on every page: the right edge on the right line (x 1375), the top 19 from the top.
    Each has its own track: it comes up from the bottom of the screen in its turn (--n: 0, 1, 2), a pause after
    the one before has stuck, and sticks at its place at the top right (like .lab-side-top on the other pages);
    all of them let go together, when the video does. */
@@ -2219,11 +2236,11 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
   left: calc(1375 * var(--u) - 200.1 * var(--side-u));
   width: calc(200.1 * var(--side-u));
   --at: calc(var(--side-top) + var(--y) * var(--k) * var(--side-u));   /* where it stops on the screen */
-  --enter: calc(var(--m-settled) + var(--pause) + var(--n) * (100vh + var(--pause)) - (39 * var(--n) + var(--y-sum) * var(--k)) * var(--side-u));
+  --enter: calc(var(--m-settled) + var(--pause) + var(--n) * (100vh + var(--pause)) - (19 * var(--n) + var(--y-sum) * var(--k)) * var(--side-u));
   top: calc(var(--enter) + 100vh);
-  /* (it ends where it must, so it leaves exactly when the video lets go: then the page has scrolled to
-     --stack-end minus half a screen) */
-  height: calc(var(--stack-end) - 50vh + var(--at) + var(--h) * var(--k) * var(--side-u) - var(--enter) - 100vh);
+  /* (it ends where it must, so it leaves half a screen before the video lets go: the video lets go when the
+     page has scrolled to --stack-end minus half a screen) */
+  height: calc(var(--stack-end) - 100vh + var(--at) + var(--h) * var(--k) * var(--side-u) - var(--enter) - 100vh);
   pointer-events: none;
 }
 
@@ -3337,7 +3354,8 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
    Each one keeps a short stretch of the page (--side-step: the scrolling from one coming up to the next);
    the first of a row comes a while after its picture, once that has settled. Inside, its rail reaches down
    to where the row lets go (phone.js), and the picture sticks to the bottom of the screen while it lasts:
-   the first on the left, the second in the middle, the third on the right (--slot: 0, 1, 2), 114 wide. */
+   the first on the left, then the next to its right, then the third (--slot: 0, 1, 2); all of them the
+   same height, each as wide as its own shape needs (phone.js: --item-w, --item-left). */
 .is-phone-portrait .lab > .phone-side {
   --side-step: 30svh;
   --slot-w: calc((358 - 2 * 8) / 3 * var(--p));
@@ -3379,9 +3397,9 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
   top: auto;
   bottom: calc(20 * var(--p));
   display: block;
-  width: var(--slot-w);
+  width: var(--item-w, var(--slot-w));   /* (phone.js: all the pictures of a row the same height) */
   height: auto;
-  margin-left: calc(var(--slot) * (var(--slot-w) + 8 * var(--p)));
+  margin-left: var(--item-left, calc(var(--slot) * (var(--slot-w) + 8 * var(--p))));
   aspect-ratio: auto;
   translate: none;
 }
@@ -3412,7 +3430,7 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
 /* (on a page with pictures: after the last paragraph the pictures scroll out (phone.js) and the title shows
    on its own for a moment before the black end comes in) */
 .is-phone-portrait .lab.phone-has-media > .lab-footer {
-  margin-top: calc(130svh + 225 * var(--p));
+  margin-top: calc(130svh + 225 * var(--p));   /* (phone.js measures it exactly: the black comes right behind the pile) */
 }
 
 /* "Next Project" at the bottom right of the black end (like the big version, where it lies under the
@@ -3439,6 +3457,24 @@ html.from-end body {
 /* (the early black layer, from the top of the page: it lies on the page itself, over everything) */
 .project-arrive-early {
   z-index: 3000;
+}
+
+/* While the next project's page opens from the black, the bar at the top stays over the black (in white,
+   with its "exclusion"), like on the black end before it */
+html.from-end .site-nav,
+html.from-end .phone-name,
+html.from-end .phone-menu-button,
+html:has(.project-arrive) .site-nav,
+html:has(.project-arrive) .phone-name,
+html:has(.project-arrive) .phone-menu-button {
+  z-index: 3001;
+}
+
+/* (on the project pages the phone's menu button blends like the bar's words: dark on the page, white over
+   the black end) */
+.lab-page .phone-menu-button {
+  background: linear-gradient(var(--color-nav-blend) 0 14px, transparent 14px 15px, var(--color-nav-blend) 15px 29px);
+  mix-blend-mode: exclusion;
 }
 
 .project-arrive {
