@@ -3212,6 +3212,12 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
   font-size: 16px;
 }
 
+/* the project's name (beside the technique, at x 18): a long one goes down to the next row before it
+   reaches the technique (at x 198), level with the technique's next row (both 16, line height 124%) */
+.is-phone-portrait .lab > .lab-intro.lab-intro-italic {
+  max-width: calc((198 - 18 - 14) * var(--p));
+}
+
 /* the school (two lines) stands on the same line as the year: its bottom is level with the year's bottom
    (the year: 12, line height 124%, at y 607) */
 .is-phone-portrait .lab > .lab-intro.phone-intro-school {
