@@ -1604,10 +1604,11 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
      small name (bottom left of the first screen) goes up level with the picture's top left corner, and the
      paragraph comes up under it (the name's one line, 12 × 1.24, plus one empty line, like between paragraphs) */
   --under-title: calc(max(8px, 12 * var(--u)) * 1.24 + 19.2 * var(--u));
-  /* where the paragraphs and side pictures still on the screen at the end let go, so they scroll out together
-     with the pile: the pile lets go when the page has scrolled to --stack-end minus half a screen, so a track
-     ends half a screen under --stack-end (minus how far its text or picture sticks above the bottom edge) */
-  --pile-out: calc(var(--stack-end) + 50vh);
+  /* where the paragraphs still on the screen at the end let go: half a screen before the pile does (together
+     with the last small pictures), so the texts and the small pictures leave first, then the pile, then the
+     black end comes. (The pile lets go when the page has scrolled to --stack-end minus half a screen; a
+     paragraph's track ends where it lets go, minus how far it sticks above the bottom edge.) */
+  --pile-out: var(--stack-end);
   --footer-h: max(calc(1126 * var(--u)), calc(50vh + (var(--title-mid) + 339 - var(--title-top)) * var(--u)));
   --footer-title-bottom: calc(var(--footer-h) - 50vh + (var(--title-top) + var(--title-h) - var(--title-mid)) * var(--u));
 }
@@ -1879,7 +1880,7 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
    pixels); --top: where it starts (from the page's chain of places).
    Its track ends one line before the next paragraph starts (--next), so the next one comes up right under
    it and pushes it up; it keeps scrolling up and out while the new one sticks. The last one's track ends
-   where the pile lets go (--pile-out), so it leaves with the pile. The paragraph lies at the END of its
+   where the last ones let go (--pile-out), so it leaves before the pile. The paragraph lies at the END of its
    track: that is how a paragraph stuck to the bottom stays there for the whole track. */
 .lab-text-track {
   position: absolute;

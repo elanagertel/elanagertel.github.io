@@ -107,10 +107,10 @@
     if (!byFinger() && !side.typing) typeOut(side);
   }));
 
-  // Hovering an arrow: the number on its side types out the number of the project it leads to
-  // (the left arrow: the previous project's number, "1"; the right arrow: the next one's, "/  03"),
-  // and types this page's number back when the mouse leaves
-  [[".project-arrow-prev", -1, now, (n) => String(n)], [".project-arrow-next", 1, total, (n) => "/  " + twoDigits(n)]]
+  // Hovering the left arrow: the number under it types out the previous project's number ("1"), and types
+  // this page's number back when the mouse leaves. (Hovering the right arrow changes nothing: its numbers
+  // stay as they are.)
+  [[".project-arrow-prev", -1, now, (n) => String(n)]]
     .forEach(([selector, step, side, format]) => {
       const arrow = document.querySelector(selector);
       const target = number ? neighbour(step) : null;
