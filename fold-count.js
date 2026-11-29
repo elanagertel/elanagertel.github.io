@@ -169,7 +169,7 @@
     });
   }
   window.addEventListener("scroll", place, { passive: true });
-  window.addEventListener("resize", measure);
+  (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(measure);
   window.addEventListener("load", measure);
   measure();
 })();

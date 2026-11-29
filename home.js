@@ -488,6 +488,8 @@ function goToProject(event, i) {
     el.style.translate = el === foldNow ? `${-(box.right + 20)}px 0` : `${window.innerWidth - box.left + 20}px 0`;
   });
   document.body.classList.add("is-opening-project");   // the counter grows to the project page's size
+  // the mouse's square goes away while the gallery leaves; it comes back once the title's pieces have come in
+  document.documentElement.classList.add("cursor-away");
   // the plan starts from the shapes this picture spreads out (the mouse is on it): make sure they are there
   const key = PHOTO_SCATTERS[i] ? "scatter-" + i : "scatter";
   const ready = () => {
@@ -651,6 +653,7 @@ function playToTitle(plan, link, shift, size = 1) {
     else then();
   };
   setTimeout(() => whenLanded(() => {
+    document.documentElement.classList.remove("cursor-away");   // (the title's pieces are in: the mouse is back)
     setTimeout(() => {
       const box = flow.getBoundingClientRect();
       flow.style.transformOrigin = `${box.width / 2}px ${window.innerHeight / 2 - box.top}px`;

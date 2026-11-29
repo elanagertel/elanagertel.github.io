@@ -178,7 +178,7 @@
     // (measured as on a computer screen: the page 1440 wide)
     root.classList.remove("is-phone-portrait");
     lab.style.width = "1440px";
-    const parts = [...lab.querySelectorAll(":scope > .lab-track, :scope > .lab-text-track, :scope > .lab-side-track")]
+    const parts = [...lab.querySelectorAll(":scope > .lab-track, :scope > .lab-text-track, :scope > .lab-side-track, :scope > .mea-side-track")]
       .map((el) => ({ el, y: el.getBoundingClientRect().top }));
     lab.style.width = "";
     root.classList.add("is-phone-portrait");
@@ -189,14 +189,75 @@
     // slides up over it (styles.css).
     // Each part is marked with what comes before it, so the distances are right (a paragraph right under a
     // picture starts at y 585; two paragraphs: one empty line between them).
-    const isMedia = (el) => el.matches(".lab-track, .lab-side-track");
+    const isMedia = (el) => el.matches(".lab-track, .lab-side-track, .mea-side-track");
     parts.forEach((part, i) => {
       if (i === 0) return;
       part.el.classList.add(isMedia(parts[i - 1].el) ? "phone-after-media" : "phone-after-text");
     });
+
+    // ----- The small pictures (on the big version: beside a picture, on the right) -----
+    // On the phone they come up one at a time into a row at the bottom of the screen (the first on the left,
+    // then the middle, then the right), each sticking in its place; they come once their picture has come
+    // up and settled. They stay until the next row comes up under them and pushes them up and out (or,
+    // the last ones, until the end of the pictures), like on the big version.
+    // Each one keeps its place in the page's order (a short stretch of scrolling between one and the next);
+    // inside it, a "rail" reaches down to where its row lets go, and the picture sticks to the bottom of the
+    // screen for as long as its rail lasts (styles.css: .phone-side).
+    const sideTracks = parts.map((part) => part.el).filter((el) => el.matches(".lab-side-track, .mea-side-track"));
+    const sideGroups = [];
+    parts.forEach((part, i) => {
+      if (!part.el.matches(".lab-side-track, .mea-side-track")) return;
+      const before = i > 0 && parts[i - 1].el.matches(".lab-side-track, .mea-side-track");
+      if (before && sideGroups.length && sideGroups[sideGroups.length - 1].length < 3) sideGroups[sideGroups.length - 1].push(part.el);
+      else sideGroups.push([part.el]);
+    });
+    sideGroups.forEach((group) => group.forEach((track, slot) => {
+      track.classList.add("phone-side");
+      track.classList.toggle("phone-side-first", slot === 0);
+      track.style.setProperty("--slot", slot);
+      const rail = document.createElement("div");
+      rail.className = "phone-side-rail";
+      while (track.firstChild) rail.appendChild(track.firstChild);
+      track.appendChild(rail);
+      const item = [...rail.children].find((el) => el.matches(".lab-side, img, .mea-side-box"));
+      if (item) item.classList.add("phone-side-item");
+    }));
+    // where each row lets go: where the next row's first picture starts, or the end of the last part
+    function placeSideRails() {
+      if (!root.classList.contains("is-phone-portrait")) return;
+      const lastPart = parts[parts.length - 1].el;
+      const end = lastPart.offsetTop + lastPart.offsetHeight;
+      sideGroups.forEach((group, g) => {
+        const letGo = g + 1 < sideGroups.length ? sideGroups[g + 1][0].offsetTop : end;
+        group.forEach((track) => {
+          track.querySelector(".phone-side-rail").style.height = `${Math.max(track.offsetHeight, letGo - track.offsetTop)}px`;
+        });
+      });
+    }
+    // a paragraph stuck at the bottom of the screen stays just above a row of small pictures that is there
+    // (--row-room: how much of the bottom of the screen the row takes, styles.css)
+    const sideItems = [...lab.querySelectorAll(".phone-side-item")];
+    function makeRoom() {
+      const H = window.innerHeight;
+      let room = 0;
+      sideItems.forEach((item) => {
+        const r = item.getBoundingClientRect();
+        if (r.top < H && r.bottom > H * 0.5) room = Math.max(room, H - r.top);
+      });
+      lab.style.setProperty("--row-room", `${Math.round(room)}px`);
+    }
+    if (sideItems.length) {
+      window.addEventListener("scroll", makeRoom, { passive: true });
+      makeRoom();
+    }
+    if (sideGroups.length) {
+      placeSideRails();
+      window.addEventListener("load", placeSideRails);
+      new ResizeObserver(placeSideRails).observe(lab);
+    }
     // At the end: once the last paragraph has scrolled out, the pictures let go and scroll out too (all
     // together), so the title shows again; then the black end comes in over it, revealing the next title
-    const media = parts.map((part) => part.el).filter(isMedia);
+    const media = parts.map((part) => part.el).filter((el) => isMedia(el) && !el.classList.contains("phone-side"));
     const last = parts.length ? parts[parts.length - 1].el : null;
     if (media.length && last && !isMedia(last)) {
       lab.classList.add("phone-has-media");   // (more room before the black end, styles.css)
@@ -206,7 +267,7 @@
         media.forEach((el) => { el.style.translate = past ? `0 ${past}px` : ""; });
       };
       window.addEventListener("scroll", letGo, { passive: true });
-      window.addEventListener("resize", letGo);
+      (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(letGo);
       letGo();
     }
 
@@ -266,7 +327,10 @@
       const height = Math.max(...shapes.map((r) => r.bottom)) - Math.min(...shapes.map((r) => r.top));
       const pp = window.innerWidth / 393;
       const wanted = Math.min(box.height * 0.375 + 15.3 * pp, box.height * 0.5 + 20 * pp - 40 - height / 2);
-      first.style.translate = `${box.left + box.width / 2 - midX}px ${box.top + wanted - midY}px`;
+      // (moved by whole screen pixels: a move by a part of a pixel can show a thin white line between the
+      // shapes, appearing and disappearing)
+      const dpr = window.devicePixelRatio || 1, snap = (v) => Math.round(v * dpr) / dpr;
+      first.style.translate = `${snap(box.left + box.width / 2 - midX)}px ${snap(box.top + wanted - midY)}px`;
       sizePictures();
     }
 
@@ -314,7 +378,7 @@
       const titleMid = (titleTop + titleBottom) / 2, titleTall = titleBottom - titleTop + 8 * pp;   // (a little to spare)
       const wide = 358 * pp;                                        // the room between the margins
       const roomTop = 86 * pp;   // (just under the name)
-      lab.querySelectorAll(":scope > .lab-track, :scope > .lab-side-track").forEach((track) => {
+      lab.querySelectorAll(":scope > .lab-track, :scope > .lab-side-track:not(.phone-side)").forEach((track) => {
         const pics = track.matches(".lab-side-track") ? [...track.querySelectorAll(".lab-side img")] : [track.querySelector(".lab-media")];
         if (!pics[0]) return;
         // (one picture: what is seen of it, without its see-through edges; a row of pictures: as wide as
@@ -345,9 +409,12 @@
         const dx = (0.5 - (part[0] + part[2] / 2)) * fullW, dy = (0.5 - (part[1] + part[3] / 2)) * fullH;
         holder.style.translate = dx || dy ? `${dx}px ${dy}px` : "";
       });
+      // (the pictures have their size and place now: the page measures again what depends on them, like
+      // how long the project's small name waits, lab.js)
+      window.dispatchEvent(new Event("phone-pictures-placed"));
     }
     requestAnimationFrame(centreTitle);
-    window.addEventListener("resize", centreTitle);
+    (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(centreTitle);
 
     // ----- The counter -----
     // This project's number ("1  /" and "/  05", fold-count.js) stays on the screen, right under the arrows,

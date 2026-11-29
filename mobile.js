@@ -10,6 +10,21 @@
 // window.rotatePrompt. Nothing here changes anything for a computer with a mouse.
 
 (function () {
+  // ----- 0. "The screen changed size": only when its width changes, on a touch screen -----
+  // On a phone the address bar hides and shows while scrolling: the screen gets a little taller or shorter.
+  // Measuring everything again each time made things jump, so on a touch screen the page's scripts only
+  // measure again when the width changes (the phone is turned). (A computer: every change, as before.)
+  const touchScreen = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+  window.onScreenResize = (handler) => {
+    let width = window.innerWidth;
+    window.addEventListener("resize", (event) => {
+      // (a "resize" sent by the page's own scripts, after they changed the page, always counts)
+      if (touchScreen && event.isTrusted && window.innerWidth === width) return;
+      width = window.innerWidth;
+      handler();
+    });
+  };
+
   // ----- 1. Was the last tap a finger? -----
   let lastTouch = 0;
   document.addEventListener("pointerdown", (event) => {

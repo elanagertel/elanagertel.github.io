@@ -92,7 +92,7 @@ function holdTitle() {
 }
 if (smallTitle && !SCROLL_DRIVEN) {
   window.addEventListener("scroll", holdTitle, { passive: true });
-  window.addEventListener("resize", holdTitle);
+  (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(holdTitle);
 }
 // where a text under the title is on the page without the wait (its bottom)
 const introBottomNow = (el) => el.getBoundingClientRect().bottom + window.scrollY - (el === smallTitle ? titleHeld() : 0);
@@ -113,7 +113,11 @@ function placeIntroOut() {
   // the small name waits until the first picture's top edge reaches its own top edge
   // (both measured where they are on the page, without any scrolling or waiting)
   titleWait = 0;
-  const firstTrack = document.querySelector(".lab-track");
+  // (the first picture you scroll to: on the phone the parts are put in the big version's order, phone.js)
+  const tracks = [...document.querySelectorAll("#lab > .lab-track")];
+  const firstTrack = document.documentElement.classList.contains("is-phone-portrait")
+    ? tracks.sort((a, b) => (parseFloat(a.style.order) || 0) - (parseFloat(b.style.order) || 0))[0]
+    : tracks[0];
   if (smallTitle && firstTrack) {
     // (measured where it is before it sticks: its sticky boxes are unstuck for a moment)
     const picture = firstTrack.querySelector("img, video") || firstTrack;
@@ -126,7 +130,13 @@ function placeIntroOut() {
     // a picture without a background (data-visible-top: how far down its file, in pixels, what you see
     // starts): the name lines up with the top of what you see. (It fills its box like "object-fit: cover".)
     const visibleTop = Number(picture.dataset.visibleTop || 0);
-    if (visibleTop) {
+    if (document.documentElement.classList.contains("is-phone-portrait")) {
+      // (on the phone, phone.js makes the track exactly the part of the picture you see: its top)
+      const unstuckTrack = [];
+      if (getComputedStyle(firstTrack).position === "sticky") { unstuckTrack.push(firstTrack.style.position); firstTrack.style.position = "static"; }
+      pictureTop = firstTrack.getBoundingClientRect().top + window.scrollY;
+      if (unstuckTrack.length) firstTrack.style.position = unstuckTrack[0];
+    } else if (visibleTop) {
       const boxW = picture.clientWidth, boxH = picture.clientHeight;
       const fileW = Number(picture.getAttribute("width")), fileH = Number(picture.getAttribute("height"));
       const scale = Math.max(boxW / fileW, boxH / fileH);
@@ -140,7 +150,8 @@ function placeIntroOut() {
 }
 placeIntroOut();
 document.fonts.ready.then(placeIntroOut);
-window.addEventListener("resize", placeIntroOut);
+window.addEventListener("phone-pictures-placed", placeIntroOut);   // (the phone has arranged its pictures, phone.js)
+(window.onScreenResize || ((h) => window.addEventListener("resize", h)))(placeIntroOut);
 
 // ----- The white title only shows over the black end -----
 // While you scroll, everything of it above the top of the black end is cut off,
@@ -170,7 +181,7 @@ if (whiteLayer) {
     });
   };
   window.addEventListener("scroll", cutWhite, { passive: true });
-  window.addEventListener("resize", cutWhite);
+  (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(cutWhite);
   cutWhite();
 }
 
@@ -566,7 +577,7 @@ if (footerTitle && !nextPage) {
     footerTitle.style.top = rise ? `${-rise}px` : "";
   }
   if (upright) {
-    window.addEventListener("resize", placeEndTitle);
+    (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(placeEndTitle);
     window.addEventListener("scroll", revealEndTitle, { passive: true });
   }
 

@@ -214,6 +214,6 @@
       info.forEach((t) => watch.observe(t.el));
     }
   });
-  window.addEventListener("resize", () => all.forEach(measure));
+  (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(() => all.forEach(measure));
 
 })();
