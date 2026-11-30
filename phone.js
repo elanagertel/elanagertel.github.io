@@ -783,7 +783,8 @@
   // width, height] of the picture, in % of the window, from Figma's crop), the number above it ("1  /")
   // and the name under it (both Helvetica Oblique 12, at their Figma places).
   const PICTURES = [
-    { file: "gallery-brain.webp", at: [18, 102], size: [117, 122], crop: [-1.86, -32.04, 101.86, 143.37],
+    // (the brain: its own file, cropped like this window and as colourful as the big screen's picture)
+    { file: "gallery-mind-phone.webp", at: [18, 102], size: [117, 122], crop: [0, 0, 100, 100],
       number: 1, numberAt: [18, 81], name: "The Memory Lab", nameAt: [16, 230], href: "memory-lab.html" },
     { file: "gallery-mahshuf.webp", at: [258, 102], size: [117, 116], crop: [0, 0, 100, 100],
       number: 2, numberAt: [258, 81], name: "Mahshuf", nameAt: [257, 224], href: "mahshuf.html" },
@@ -792,7 +793,7 @@
     { file: "gallery-cactus2.webp", at: [18, 496], size: [117, 116], crop: [0, 0, 100, 100],
       number: 4, numberAt: [18, 475], name: "The Israeli Cactus", nameAt: [16, 625], href: "israeli-cactus.html" },
     // (Mea Shearim took The Double Family's place, like on the big screen: Figma "MacBook Pro 16 - 80")
-    { file: "gallery-mea2.webp", at: [258, 496], size: [117, 116], crop: [0, 0, 100, 100],
+    { file: "gallery-mea2.webp?v=2", at: [258, 496], size: [117, 116], crop: [0, 0, 100, 100],
       number: 5, numberAt: [258, 475], name: "Mea Shearim", nameAt: [256, 618], href: "mea-shearim.html" },
     { file: "gallery-pretty.webp", at: [138, 694], size: [117, 116], crop: [0, 0, 100, 100],
       number: 6, numberAt: [139, 672], name: "How to be Pretty", nameAt: [137, 815], href: "how-to-be-pretty.html" },

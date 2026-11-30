@@ -5,6 +5,8 @@
 // the square oozes into a liquid blob, like the letter: its soft bumps keep swelling, shrinking and drifting
 // around it, it trails a little behind the mouse and stretches the way it moves. When the mouse leaves the
 // letter (organic(false)), it oozes back into the square.
+// On the project pages it is an arrow pointing down instead, except over something that can be clicked,
+// where it turns into the smaller square, like everywhere else.
 // It is a small drawing (an <svg> with one white shape), not a cut-out box, so no edge of a box ever shows.
 // Phones and tablets without a mouse keep no cursor at all.
 (function () {
@@ -60,9 +62,23 @@
   // the way the page goes. It oozes into the blob over a letter and back into the arrow, like the square.
   const ARROW = document.body.classList.contains("lab-page");
   const arrowSize = () => 43.84 * window.innerWidth / 1440;   // (its wide side, at the top; half as tall)
-  // how far the resting shape's edge is from its middle, in the direction `a`
+  // Over something that can be clicked (a link, the arrows…) it is not the arrow but the smaller square,
+  // like on the other pages: `sq` goes from 0 (the arrow) to 1 (the square) while it changes shape.
+  // (On the other pages it is always the square: 1.)
+  let sq = ARROW ? 0 : 1, sqTarget = sq;
+  const SQUARE_TIME = reduced ? 1 : 250;   // ms from the arrow to the square (the time it takes to shrink)
+  // how far the square's edge is from its middle, in the direction `a`
+  function squareEdge(a) { return half() / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); }
+  // how far the resting shape's edge is from its middle, in the direction `a` (the arrow, the square,
+  // or on the way from one to the other)
   function restEdge(a) {
-    if (!ARROW) { const h = half(); return h / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); }
+    const m = ooze(sq);
+    if (m >= 1) return squareEdge(a);
+    if (m <= 0) return arrowEdge(a);
+    return arrowEdge(a) * (1 - m) + squareEdge(a) * m;
+  }
+  // how far the arrow's edge is from its middle, in the direction `a`
+  function arrowEdge(a) {
     const w = arrowSize() / 2, h = arrowSize() / 4;   // (half its width, half its height)
     const corners = [[-w, -h], [w, -h], [0, h]];
     const dx = Math.cos(a), dy = Math.sin(a);
@@ -81,11 +97,11 @@
   // the arrow; 1 = blob), the blob stretched along the way it moves
   function outline(t, time, stretch, along) {
     const h = half(), c = BOX / 2, e = ooze(t);
-    if (e === 0 && ARROW) {   // exactly the arrow, pointing down
+    if (e === 0 && sq === 0) {   // exactly the arrow, pointing down
       const w = arrowSize() / 2, ah = arrowSize() / 4;
       return `M${c - w} ${c - ah}H${c + w}L${c} ${c + ah}Z`;
     }
-    if (e === 0) return `M${c - h} ${c - h}H${c + h}V${c + h}H${c - h}Z`;   // exactly the square
+    if (e === 0 && sq === 1) return `M${c - h} ${c - h}H${c + h}V${c + h}H${c - h}Z`;   // exactly the square
     const points = [];
     for (let i = 0; i < POINTS; i++) {
       const a = (i / POINTS) * Math.PI * 2 + Math.PI / 4;   // (a point on each corner of the square)
@@ -117,6 +133,7 @@
     const dt = last ? Math.min(50, time - last) : 16;
     last = time;
     t = target > t ? Math.min(1, t + dt / OOZE_TIME) : Math.max(0, t - dt / OOZE_TIME);
+    sq = sqTarget > sq ? Math.min(1, sq + dt / SQUARE_TIME) : Math.max(0, sq - dt / SQUARE_TIME);
     // as a blob it trails behind the mouse like liquid; as a square it sits right on it
     const follow = 1 - (1 - FOLLOW) * ooze(t);
     const next = [pos[0] + (mouse[0] - pos[0]) * follow, pos[1] + (mouse[1] - pos[1]) * follow];
@@ -125,7 +142,7 @@
     const stretch = reduced ? 0 : Math.min(0.55, Math.hypot(speed[0], speed[1]) / 22);
     shape.setAttribute("d", outline(t, time, stretch, Math.atan2(speed[1], speed[0])));
     place();
-    if (t === 0 && target === 0) { running = false; last = 0; return; }   // back to the square: rest
+    if (t === 0 && target === 0 && sq === sqTarget) { running = false; last = 0; return; }   // at rest
     requestAnimationFrame(frame);
   }
   shape.setAttribute("d", outline(0, 0, 0, 0));
@@ -175,7 +192,13 @@
   // "Contact me"…) the cursor is the smaller square. (The whole first screen of a project page is a button
   // that scrolls down: it does not count, or the cursor would always be small there.)
   const CLICKABLE = "a[href], button:not(.lab-first-screen), [role='button'], .flow-photo, .project-arrow, .flow-contact, .flow-contact-line, .site-nav-item, label, select, summary";
-  let onClickable = false, checking = false;
+  let onClickable = false, onSmall = false, checking = false;
+  // On the project pages: the square over something that can be clicked, the arrow everywhere else
+  function restAsSquare(on) {
+    if (!ARROW || (on ? 1 : 0) === sqTarget) return;
+    sqTarget = on ? 1 : 0;
+    if (!running) { running = true; requestAnimationFrame(frame); }
+  }
   // what is under the mouse right now (also when something moves under a still mouse, like the arrows
   // sliding out and back in while scrolling): checked on every move of the mouse and every scroll
   function checkClickable() {
@@ -184,7 +207,8 @@
     const now = !!(under && under.closest && under.closest(CLICKABLE));
     if (now === onClickable) return;
     onClickable = now;
-    shape.style.scale = now ? String(SMALL_SQUARE) : "";
+    shape.style.scale = now || onSmall ? String(SMALL_SQUARE) : "";
+    restAsSquare(now || onSmall);
   }
   const checkSoon = () => { if (!checking) { checking = true; requestAnimationFrame(checkClickable); } };
   document.addEventListener("mousemove", checkSoon);
@@ -193,7 +217,11 @@
 
   window.squareCursor = {
     // true: shrink into the smaller square; false: back to the normal size
-    small(on) { shape.style.scale = on || onClickable ? String(SMALL_SQUARE) : ""; },
+    small(on) {
+      onSmall = on;
+      shape.style.scale = on || onClickable ? String(SMALL_SQUARE) : "";
+      restAsSquare(on || onClickable);
+    },
     // true: ooze into a blob (with a letter turning organic); false: back into the square
     organic(on) {
       if (on && t === 0) newShape();

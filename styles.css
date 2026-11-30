@@ -789,18 +789,18 @@ a.flow-photo:focus-visible {
   object-fit: cover;
 }
 
-/* The main brain picture ("mind", it opens The Memory Lab): window 126 × 124 in Figma (frame 80),
-   cropped a little differently from the other copies */
+/* The main brain picture ("mind", it opens The Memory Lab): window 126 × 124 in Figma (frame 80).
+   The picture file is already cropped to the window (and has Figma's extra colour) */
 .photo-mind {
   width: calc(134.74 * var(--u));
   height: calc(132.61 * var(--u));
 }
 
 .photo-mind img {
-  left: 0.68%;
-  top: -36.51%;
-  width: 99.32%;
-  height: 148.21%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Watercolour poster (old version, not used in the gallery now): window 141.24 × 128.32 in Figma,

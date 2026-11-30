@@ -68,13 +68,13 @@ const ITEMS = [
 
 // Which picture file each kind of picture uses
 const PHOTO_FILES = {
-  "mea": "gallery-mea2.webp",   // Mea Shearim (Figma "IMG_0924", Nov 2026)
+  "mea": "gallery-mea2.webp?v=2",   // Mea Shearim (Figma "IMG_0924"; ?v=2: its colour brought back up, Nov 30 2026)
   "shop": "gallery-sense2.webp",   // Sense Shopping (Figma "last one maybe 3")
   "pretty": "gallery-pretty.webp",   // How to Be Pretty (Figma "yonatan")
   "house": "gallery-house.webp?v=2",   // ?v=2: the new picture, without its background (Figma, Nov 2026)
   "brain": "gallery-brain.webp",
   "archive": "gallery-archive.webp",   // the new picture (Figma "לפיגמה ץץץ"): the Israeli Movie Archive
-  "mind": "gallery-brain.webp",   // the same brain picture, cropped differently
+  "mind": "gallery-mind.webp",   // the brain picture as Figma shows it here: cropped to its window, more colourful (Nov 30 2026)
   "cactus": "gallery-cactus2.webp",   // the book's front cover (Figma, Nov 2026)
   "sense": "gallery-mahshuf.webp",   // Mahshuf (Figma, Nov 2026; it was gallery-sense.webp)
   "water-a": "gallery-watercolor.webp",
