@@ -36,19 +36,48 @@ function drawShape(shape) {
 
 // Make the shapes of a title (pieces: [shape number, width, x, y] in Figma pixels)
 function makeShapes(pieces, scale, white) {
-  pieces.forEach(([number, width, x, y]) => {
+  pieces.forEach(([number, width, x, y], index) => {
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("class", white ? "flow-piece lab-piece lab-piece-white" : "flow-piece lab-piece");
     svg.setAttribute("aria-hidden", "true");
     svg.style.setProperty("--w", width * scale);
     place(svg, white ? [x, y - TITLE_TOP] : [x, y]);
     (white ? footerTitle : document.getElementById("lab-first")).appendChild(svg);
-    const shape = { svg, file: "flow-piece-" + number + ".svg", white, x, y, width: width * scale };
+    // (number, index: which shape it is and its place in the title's list, for the phone's layout below)
+    const shape = { svg, file: "flow-piece-" + number + ".svg", number, index, white, x, y, width: width * scale };
     drawShape(shape);
     titleShapes.push(shape);
   });
 }
 makeShapes(TITLE_PIECES, TITLE_SCALE, false);
+
+// ----- Phones held upright: the title stands on whole pixels -----
+// On the phone the pieces are not placed by --x and --y: mobile.js (window.phoneTitle) works out a box of
+// whole pixels on the screen for every piece, so no piece ever stands at a part of a pixel (which draws it
+// soft, and a little out of line with its neighbours). The first screen covers the whole screen there, so
+// a piece's box is simply its place on the screen.
+// phoneLay.black: this page's title; phoneLay.white: the white title on the black end (the next project's
+// name), exactly where that project's own page will draw it, so opening it nothing moves.
+const ON_PHONE = document.documentElement.classList.contains("is-phone-portrait") && typeof window.phoneTitle === "function";
+const phoneLay = { black: null, white: null };
+let whitePieces = null;        // the white title: { pieces, scale }
+const morphSetUps = [];        // (the letters' tap areas and organic shapes are made again after a new layout)
+function layPhoneTitle() {
+  if (!ON_PHONE) return null;
+  const [W, H] = window.phoneScreen();
+  phoneLay.black = window.phoneTitle(TITLE_PIECES, TITLE_SCALE, W, H);
+  titleShapes.filter((shape) => !shape.white)
+    .forEach((shape) => window.fitTitlePiece(shape.svg, shape.number, phoneLay.black.boxes[shape.index]));
+  if (whitePieces) {
+    phoneLay.white = window.phoneTitle(whitePieces.pieces, whitePieces.scale, W, H);
+    titleShapes.filter((shape) => shape.white)
+      .forEach((shape) => window.fitTitlePiece(shape.svg, shape.number, phoneLay.white.boxes[shape.index]));
+  }
+  morphSetUps.forEach((again) => again());
+  return phoneLay.black;
+}
+window.layoutPhoneTitle = layPhoneTitle;   // (phone.js asks for it again when the screen's width changes)
+layPhoneTitle();
 
 // A title's box (Figma pixels): left, top, right, bottom
 function titleBox(pieces, scale) {
@@ -195,8 +224,12 @@ if (whiteLayer) {
 
 // ----- Clicking the first screen scrolls down until the first picture is in the middle -----
 // (a page without pictures yet scrolls down to its black end instead)
+// (only from the first screen: further down the page the title's screen still lies behind everything, and a
+// click or tap on an empty spot there used to pull the whole page back up to the first picture)
 document.getElementById("lab-first-screen").addEventListener("click", () => {
   const firstPicture = document.querySelector(".lab-media");
+  if (firstPicture && firstPicture.getBoundingClientRect().top < window.innerHeight * 0.6) return;   // (it has come up already)
+  if (!firstPicture && window.scrollY > window.innerHeight * 0.5) return;
   if (firstPicture) firstPicture.scrollIntoView({ behavior: "smooth", block: "center" });
   else window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
 });
@@ -233,18 +266,58 @@ const measureSvg = document.createElementNS(SVG_NS, "svg");
 measureSvg.setAttribute("class", "lab-measure");
 document.body.appendChild(measureSvg);
 
-// Points along an outline (d), turned into page positions by toPage([x, y])
-function outlinePoints(d, toPage) {
-  const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", d);
-  measureSvg.appendChild(path);
-  const length = path.getTotalLength();
-  const points = [];
-  for (let i = 0; i < MORPH_POINTS; i++) {
-    const p = path.getPointAtLength((length * i) / MORPH_POINTS);
-    points.push(toPage([p.x, p.y]));
+// Points along an outline (d), the same distance apart all the way round, turned into page positions by
+// toPage([x, y]). Worked out here rather than by the browser (its getPointAtLength is so slow that measuring
+// a title's outlines took most of a second, and the page waited for it before it showed: going from one
+// project to the next felt slow, and on some browsers the screen went white meanwhile). The outline is
+// followed in many small straight steps (each curve in 32), and the points are then taken at equal distances
+// along them. (The outlines use M, L, H, V, C and Z, in absolute positions.)
+const CURVE_STEPS = 32;
+const flattened = new Map();   // (each outline is followed only once)
+function flatten(d) {
+  if (flattened.has(d)) return flattened.get(d);
+  const tokens = d.match(/[MLHVCZmlhvcz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) || [];
+  const line = [];   // [x, y, distance from the start]
+  let i = 0, cmd = "M", x = 0, y = 0, sx = 0, sy = 0, total = 0;
+  const num = () => parseFloat(tokens[i++]);
+  const to = (nx, ny, move) => {
+    if (!move && line.length) total += Math.hypot(nx - x, ny - y);
+    x = nx; y = ny;
+    line.push([x, y, total]);
+  };
+  while (i < tokens.length) {
+    if (/[A-Za-z]/.test(tokens[i])) cmd = tokens[i++];
+    const rel = cmd === cmd.toLowerCase(), C = cmd.toUpperCase();
+    const ox = rel ? x : 0, oy = rel ? y : 0;
+    if (C === "M") { to(ox + num(), oy + num(), true); sx = x; sy = y; cmd = rel ? "l" : "L"; }
+    else if (C === "L") to(ox + num(), oy + num());
+    else if (C === "H") to(ox + num(), y);
+    else if (C === "V") to(x, oy + num());
+    else if (C === "C") {
+      const x0 = x, y0 = y, x1 = ox + num(), y1 = oy + num(), x2 = ox + num(), y2 = oy + num(), x3 = ox + num(), y3 = oy + num();
+      for (let k = 1; k <= CURVE_STEPS; k++) {
+        const t = k / CURVE_STEPS, u = 1 - t;
+        to(u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
+           u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3);
+      }
+    } else if (C === "Z") { to(sx, sy); }
+    else i++;   // (anything else: skipped)
   }
-  path.remove();
+  const result = { line, total };
+  flattened.set(d, result);
+  return result;
+}
+function outlinePoints(d, toPage) {
+  const { line, total } = flatten(d);
+  const points = [];
+  let k = 1;
+  for (let n = 0; n < MORPH_POINTS; n++) {
+    const want = (total * n) / MORPH_POINTS;
+    while (k < line.length - 1 && line[k][2] < want) k++;
+    const a = line[k - 1] || line[0], b = line[k] || a, span = b[2] - a[2];
+    const t = span > 0 ? Math.min(1, Math.max(0, (want - a[2]) / span)) : 0;
+    points.push(toPage([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]));
+  }
   return points;
 }
 
@@ -290,16 +363,29 @@ window.resetOrganic = () => morphResets.forEach((reset) => reset());
 
 function setUpMorph(white, organicLetters) {
   const container = white ? footerTitle : document.getElementById("lab-first");
-  const top = white ? TITLE_TOP : 0;   // the white title's box starts at the title's top edge
+  // Phones held upright: the title's pieces stand on whole pixels of the screen (phoneLay, above), so
+  // everything here is worked out in the screen's own pixels too: `lay` says where each letter is.
+  const lay = ON_PHONE ? (white ? phoneLay.white : phoneLay.black) : null;
+  const top = lay ? 0 : white ? TITLE_TOP : 0;   // the white title's box starts at the title's top edge
+  const size = lay ? lay.unit : 1;               // one Figma pixel, in the drawing's own units
+  const made = [];                               // what is added to the page here (taken away if it is made again)
 
   // the drawing that shows the reshaping (on top of the shapes, in the same place);
   // it covers the title's band only (y 255 to 775), so it never makes the page longer
   const drawing = document.createElementNS(SVG_NS, "svg");
   drawing.setAttribute("class", white ? "lab-morph lab-morph-white" : "lab-morph");
-  drawing.setAttribute("viewBox", "0 255 1440 520");
-  drawing.style.top = `calc(${255 - top} * var(--u))`;
+  if (lay) {
+    // (the phone: it covers the screen, one unit for one pixel)
+    const [W, H] = window.phoneScreen();
+    drawing.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    Object.assign(drawing.style, { left: "0px", top: "0px", width: W + "px", height: H + "px" });
+  } else {
+    drawing.setAttribute("viewBox", "0 255 1440 520");
+    drawing.style.top = `calc(${255 - top} * var(--u))`;
+  }
   drawing.setAttribute("aria-hidden", "true");
   container.appendChild(drawing);
+  made.push(drawing);
 
   const defs = document.createElementNS(SVG_NS, "defs");
   drawing.appendChild(defs);
@@ -324,7 +410,14 @@ function setUpMorph(white, organicLetters) {
   // the organic letters: outer outline and holes, in page positions
   const letters = organicLetters.map((organic, n) => {
     const parts = organic.d.split(/(?=M)/).map((part) => part.trim());
-    const toPage = ([x, y]) => [organic.x + x, organic.y + y];
+    const inFigma = ([x, y]) => [organic.x + x, organic.y + y];
+    let toPage = inFigma;
+    if (lay) {
+      // (the phone: the organic letter goes where its letter's pieces are on the screen)
+      const points = outlinePoints(parts[0], inFigma);
+      const piece = lay.nearest([points.reduce((a, p) => a + p[0], 0) / points.length, points.reduce((a, p) => a + p[1], 0) / points.length]);
+      toPage = (point) => lay.place(piece, inFigma(point));
+    }
     const outer = outlinePoints(parts[0], toPage);
     const middle = [outer.reduce((a, p) => a + p[0], 0) / outer.length, outer.reduce((a, p) => a + p[1], 0) / outer.length];
     // the letter's own goo filter: blur the shapes, then make the edge sharp again, so touching
@@ -348,19 +441,50 @@ function setUpMorph(white, organicLetters) {
              shapes: [], holes: [], t: 0, target: 0, from: middle, leaveTimer: null, group, blur, filterId };
   });
 
+  // Which letter each shape belongs to. The shapes that touch each other make one letter of the title (in
+  // Figma pixels, where the letters stand well apart); each letter takes the organic letter that covers most
+  // of it. A letter that has no organic letter (like PRETTY's P) simply stays as it is on hover, all of it.
+  // (Before, each shape went to the organic letter whose middle was nearest: so a shape of a letter without
+  // an organic letter of its own could be swallowed by its neighbour, like the W's piece by the O.)
+  const mine = titleShapes.filter((shape) => shape.white === white);
+  const boxOf = (shape) => {
+    const [, , vw, vh] = PIECE_SHAPES[shape.file].viewBox.split(/[\s,]+/).map(Number);
+    return [shape.x, shape.y, shape.x + shape.width, shape.y + shape.width * vh / vw];
+  };
+  const owner = mine.map((_, i) => i);
+  const root = (i) => { while (owner[i] !== i) i = owner[i] = owner[owner[i]]; return i; };
+  const boxes = mine.map(boxOf);
+  boxes.forEach((a, i) => boxes.forEach((b, j) => {
+    if (j > i && a[0] <= b[2] + 1 && b[0] <= a[2] + 1 && a[1] <= b[3] + 1 && b[1] <= a[3] + 1) owner[root(i)] = root(j);
+  }));
+  const blocks = new Map();   // each letter of the title: its box (Figma pixels)
+  boxes.forEach((b, i) => {
+    const k = root(i), was = blocks.get(k);
+    blocks.set(k, was ? [Math.min(was[0], b[0]), Math.min(was[1], b[1]), Math.max(was[2], b[2]), Math.max(was[3], b[3])] : b.slice());
+  });
+  const organicBoxes = organicLetters.map((organic) => {
+    const points = outlinePoints(organic.d.split(/(?=M)/)[0].trim(), ([x, y]) => [organic.x + x, organic.y + y]);
+    return [Math.min(...points.map((p) => p[0])), Math.min(...points.map((p) => p[1])), Math.max(...points.map((p) => p[0])), Math.max(...points.map((p) => p[1]))];
+  });
+  const letterOf = new Map();
+  blocks.forEach((b, k) => {
+    const overlap = (o) => Math.max(0, Math.min(b[2], o[2]) - Math.max(b[0], o[0])) * Math.max(0, Math.min(b[3], o[3]) - Math.max(b[1], o[1]));
+    let best = -1, most = 0.3 * (b[2] - b[0]) * (b[3] - b[1]);   // (it must cover at least a third of it)
+    organicBoxes.forEach((o, n) => { if (overlap(o) > most) { most = overlap(o); best = n; } });
+    if (best >= 0) letterOf.set(k, letters[best]);
+  });
+
   // every shape: its own outline, and the same number of points on its letter's organic outline
-  titleShapes.filter((shape) => shape.white === white).forEach((shape) => {
-    const [vx, vy, vw] = shape.svg.getAttribute("viewBox").split(/[\s,]+/).map(Number);
+  mine.forEach((shape, i) => {
+    const letter = letterOf.get(root(i));
+    if (!letter) return;   // (its letter has no organic shape: it stays as it is)
+    // (its drawing's own box, from pieces.js: on the phone the <svg> is cut to the shape instead)
+    const [vx, vy, vw] = PIECE_SHAPES[shape.file].viewBox.split(/[\s,]+/).map(Number);
     const scale = shape.width / vw;
-    const toPage = ([x, y]) => [shape.x + (x - vx) * scale, shape.y + (y - vy) * scale];
+    const inFigma = ([x, y]) => [shape.x + (x - vx) * scale, shape.y + (y - vy) * scale];
+    const toPage = lay ? (point) => lay.place(shape.index, inFigma(point)) : inFigma;
     const d = [...shape.svg.querySelectorAll("path")].map((path) => path.getAttribute("d")).join(" ");
     const from = outlinePoints(d, toPage);
-    // its letter: the organic letter whose middle is nearest
-    const cx = from.reduce((a, p) => a + p[0], 0) / from.length, cy = from.reduce((a, p) => a + p[1], 0) / from.length;
-    const letter = letters.reduce((best, l) => (Math.hypot(l.middle[0] - cx, l.middle[1] - cy) < Math.hypot(best.middle[0] - cx, best.middle[1] - cy) ? l : best));
-    // (a letter with no organic shape, like MAHSHUF's F: its shapes are far from every organic letter's
-    // middle, and simply stay as they are on hover)
-    if (Math.hypot(letter.middle[0] - cx, letter.middle[1] - cy) > 90) return;
     const path = document.createElementNS(SVG_NS, "path");
     path.style.visibility = "hidden";
     letter.group.appendChild(path);
@@ -398,7 +522,7 @@ function setUpMorph(white, organicLetters) {
   function draw(letter) {
     const showing = letter.t > 0;
     // the melting: none at the start and the end, strongest halfway
-    const goo = GOO * Math.sin(Math.PI * letter.t) ** 0.8;
+    const goo = GOO * size * Math.sin(Math.PI * letter.t) ** 0.8;
     if (goo > 0.05) {
       letter.blur.setAttribute("stdDeviation", goo.toFixed(2));
       letter.group.setAttribute("filter", `url(#${letter.filterId})`);
@@ -443,12 +567,13 @@ function setUpMorph(white, organicLetters) {
     if (busy) requestAnimationFrame(frame);
     else { running = false; last = null; }
   }
-  morphResets.push(() => letters.forEach((letter) => {
+  const reset = () => letters.forEach((letter) => {
     clearTimeout(letter.leaveTimer);
     letter.target = 0;
     letter.t = 0;
     draw(letter);
-  }));
+  });
+  morphResets.push(reset);
   function goTo(letter, value) {
     letter.target = value;
     if (!running) { running = true; requestAnimationFrame(frame); }
@@ -461,10 +586,16 @@ function setUpMorph(white, organicLetters) {
     const y0 = Math.min(...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
     const area = document.createElement("div");
     area.className = "lab-title-hover";
-    place(area, [x0, y0 - top]);
-    area.style.setProperty("--w", x1 - x0);
-    area.style.setProperty("--h", y1 - y0);
+    if (lay) {
+      // (the phone: its box on the screen, in pixels)
+      Object.assign(area.style, { left: x0 + "px", top: y0 + "px", width: x1 - x0 + "px", height: y1 - y0 + "px" });
+    } else {
+      place(area, [x0, y0 - top]);
+      area.style.setProperty("--w", x1 - x0);
+      area.style.setProperty("--h", y1 - y0);
+    }
     container.appendChild(area);
+    made.push(area);
     function oozeFrom(event) {
       clearTimeout(letter.leaveTimer);
       if (letter.t === 0) {
@@ -510,10 +641,28 @@ function setUpMorph(white, organicLetters) {
       if (!white) document.getElementById("lab-first-screen").click();
     });
   });
+  // (to take all of it away again, when the title is laid out anew: morphTitle below)
+  return {
+    remove() {
+      reset();
+      morphResets.splice(morphResets.indexOf(reset), 1);
+      made.forEach((el) => el.remove());
+    },
+  };
 }
 
+// A title's organic letters: made, or made again in its new place (the phone, when the screen's width changes)
+const morphs = {};
+function morphTitle(white, organicLetters) {
+  const key = white ? "white" : "black";
+  if (morphs[key]) morphs[key].remove();
+  morphs[key] = setUpMorph(white, organicLetters);
+  morphs[key].organic = organicLetters;
+}
+morphSetUps.push(() => Object.keys(morphs).forEach((key) => morphTitle(key === "white", morphs[key].organic)));
+
 // Hovering the title: its letters ooze into organic shapes
-setUpMorph(false, ORGANIC_LETTERS);   // the black title (first screen)
+morphTitle(false, ORGANIC_LETTERS);   // the black title (first screen)
 
 // ----- The white title at the end: the next project's name -----
 // The projects in order (like the arrows, fold-count.js): after the last one comes the first.
@@ -537,50 +686,38 @@ function readNextTitle() {
 }
 
 // (phones held upright too: their black end at the bottom of the page shows the next project's name)
-const upright = document.documentElement.classList.contains("is-phone-portrait");
+// The white title's pieces and organic letters. On the big version it is moved by [dx, dy] (Figma pixels).
+// On the phone it is laid out like every title (layPhoneTitle, above): on whole pixels, exactly where its own
+// page draws it. There it is fixed on the screen and the black end shows only what lies over it (styles.css:
+// clip-path), so as the black comes up it uncovers the name, which stands still, and when the next project
+// opens the title does not move at all. (No script moves it while scrolling: on a phone that would shake.)
+function addWhiteTitle(pieces, scale, organic, dx = 0, dy = 0) {
+  if (ON_PHONE) {
+    makeShapes(pieces, scale, true);
+    whitePieces = { pieces, scale };
+    phoneLay.white = null;
+    const [W, H] = window.phoneScreen();
+    phoneLay.white = window.phoneTitle(pieces, scale, W, H);
+    titleShapes.filter((shape) => shape.white)
+      .forEach((shape) => window.fitTitlePiece(shape.svg, shape.number, phoneLay.white.boxes[shape.index]));
+    morphTitle(true, organic);
+    return;
+  }
+  makeShapes(pieces.map(([n, w, x, y]) => [n, w, x + dx, y + dy]), scale, true);
+  morphTitle(true, organic.map((letter) => ({ ...letter, x: letter.x + dx, y: letter.y + dy })));
+}
 if (footerTitle && !nextPage) {
-  makeShapes(TITLE_PIECES, TITLE_SCALE, true);
-  setUpMorph(true, ORGANIC_LETTERS);
+  addWhiteTitle(TITLE_PIECES, TITLE_SCALE, ORGANIC_LETTERS);
 } else if (footerTitle) {
   readNextTitle().then((next) => {
     // its middle goes up or down to where this title's middle is (the middle of the screen at the end of
     // the page); across, it stays where its own page has it (so opening the next page, it does not move)
-    const [l0, t0, r0, b0] = titleBox(TITLE_PIECES, TITLE_SCALE);
-    const [l1, t1, r1, b1] = titleBox(next.pieces, next.scale);
-    const dx = upright ? (l0 + r0) / 2 - (l1 + r1) / 2 : 0, dy = (t0 + b0) / 2 - (t1 + b1) / 2;
-    makeShapes(next.pieces.map(([n, w, x, y]) => [n, w, x + dx, y + dy]), next.scale, true);
-    setUpMorph(true, next.organic.map((letter) => ({ ...letter, x: letter.x + dx, y: letter.y + dy })));
-    if (upright) requestAnimationFrame(() => requestAnimationFrame(placeEndTitle));
+    const [, t0, , b0] = titleBox(TITLE_PIECES, TITLE_SCALE);
+    const [, t1, , b1] = titleBox(next.pieces, next.scale);
+    addWhiteTitle(next.pieces, next.scale, next.organic, 0, (t0 + b0) / 2 - (t1 + b1) / 2);
   }).catch(() => {
     // (if it cannot be read: this project's own title, as before)
-    makeShapes(TITLE_PIECES, TITLE_SCALE, true);
-    setUpMorph(true, ORGANIC_LETTERS);
+    addWhiteTitle(TITLE_PIECES, TITLE_SCALE, ORGANIC_LETTERS);
   });
-
-  // Phones held upright: the black end fills the screen at the very end; the name in it stands exactly
-  // where the next project's page shows its title (phone.js: in the middle across, and its middle 37.5% +
-  // 15.3 down the screen, or higher for a tall title, so its bottom stays 40px above the arrows), so the
-  // title does not jump when that page opens
-  function placeEndTitle() {
-    const end = document.querySelector(".lab-footer");
-    const shapes = [...footerTitle.querySelectorAll(".lab-piece-white")];
-    if (!end || !shapes.length) return;
-    Object.assign(footerTitle.style, { position: "", left: "", top: "", transform: "", translate: "" });
-    const boxes = shapes.map((el) => el.getBoundingClientRect()), e = end.getBoundingClientRect();
-    const left = Math.min(...boxes.map((b) => b.left)), right = Math.max(...boxes.map((b) => b.right));
-    const top = Math.min(...boxes.map((b) => b.top)), bottom = Math.max(...boxes.map((b) => b.bottom));
-    const H = e.height, pp = window.innerWidth / 393;
-    const wanted = Math.min(H * 0.375 + 15.3 * pp, H * 0.5 + 20 * pp - 40 - (bottom - top) / 2);
-    footerTitle.style.transform = `translate(${window.innerWidth / 2 - (left + right) / 2}px, ${e.top + wanted - (top + bottom) / 2}px)`;
-    // then it is fixed on the screen in the place it has once the black end has come all the way up; the
-    // black end shows only what lies over it (styles.css: clip-path), so as the black comes up it uncovers
-    // the name, which stands still. (No script moves it while scrolling: on a phone that would make it shake.)
-    const r = footerTitle.getBoundingClientRect();
-    Object.assign(footerTitle.style, { position: "fixed", left: `${r.left}px`, top: `${r.top - e.top}px`, transform: "none", translate: "none" });
-  }
-  if (upright) {
-    (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(placeEndTitle);
-  }
-
   // (the white title, and the right arrow that stays on the screen, lead to the next project)
 }

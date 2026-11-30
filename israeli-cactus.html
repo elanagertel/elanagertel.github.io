@@ -4,13 +4,31 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Israeli Cactus — Elana Gertel</title>
+  <!-- For search engines, and for the little preview that shows when the page's link is sent in a message
+       or posted (the picture is the big ELANA GERTEL of the home page's opening) -->
+  <meta name="description" content="A biological and cultural research of the plant and term “Sabra”.">
+  <link rel="canonical" href="https://elanagertel.github.io/israeli-cactus.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Elana Gertel — Portfolio">
+  <meta property="og:title" content="The Israeli Cactus — Elana Gertel">
+  <meta property="og:description" content="A biological and cultural research of the plant and term “Sabra”.">
+  <meta property="og:url" content="https://elanagertel.github.io/israeli-cactus.html">
+  <meta property="og:image" content="https://elanagertel.github.io/images/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ELANA GERTEL, written in big black shapes">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- The colour of the browser's own bars on a phone: the page's colour, so the page seems to fill the screen -->
+  <meta name="theme-color" content="#f8f9f4">
+  <!-- The icon when the site is saved to a phone's home screen (like the tab's icon: a black square) -->
+  <link rel="apple-touch-icon" href="images/touch-icon.png">
   <!-- The icon in the browser tab: a black square on white -->
   <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
   <!-- Fonts from Google Fonts: Averia Serif Libre (contact me, the names' hover texts and the project texts), Comme (the texts at the bottom of the page) and Crimson Text (the small texts) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Comme:wght@400&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
-  <link rel="stylesheet" href="styles.css?v=20261129zx">
+  <link rel="stylesheet" href="styles.css?v=20261130b">
   <!-- Show the page only once the title is drawn (the marker "page-ready" comes after the scripts),
        so coming from the home page the title is simply there, without blinking -->
   <link rel="expect" href="#page-ready" blocking="render">
@@ -62,7 +80,11 @@
        "THE ISRAELI CACTUS" (top, and white at the bottom); cactus-title.js says where they go. -->
   <!-- data-organic-picture: the project's picture from the home page. It only shows inside the title's
        letters while they are organic (hovered), like Figma's picture on "Lighten" (lab.js) -->
-  <main class="lab lab-invert cactus" id="lab" data-organic-picture="images/cover-cactus.webp">
+  <!-- data-one-scale: these pictures all show one object (the book), so the phone draws them all at one scale
+       and in one place (phone.js); data-one-scale-part: the part of the pictures the book takes up at most
+       (left, top, width, height: 0 to 1, measured from the files) -->
+  <main class="lab lab-invert cactus" id="lab" data-organic-picture="images/cover-cactus.webp"
+        data-one-scale=".cactus-track" data-one-scale-part="0.2033 0.2222 0.5867 0.5711">
     <h1 class="visually-hidden">The Israeli Cactus</h1>
 
     <!-- The first screen (title and small texts) stays in place until the end of the page:
@@ -91,8 +113,8 @@ Science Illustration -
 Amit Trainin</p>
     <p class="lab-intro lab-intro-bold" style="--x: 591; --y: 876; --w: 113">Graphic Illustration
 InDesign</p>
-    <p class="lab-intro" style="--x: 986; --y: 849; --w: 351">Choose a plant and research in</p>
-    <p class="lab-intro lab-intro-bold" style="--x: 986; --y: 876; --w: 372">A biological and cultural research of the plant and tern “Sabra”</p>
+    <p class="lab-intro" style="--x: 986; --y: 849; --w: 351">Choose a plant and research it</p>
+    <p class="lab-intro lab-intro-bold" style="--x: 986; --y: 876; --w: 372">A biological and cultural research of the plant and term “Sabra”</p>
 
     <!-- The bar at the top, on every page, fixed while scrolling (Figma: "MacBook Pro 16' - 83", y 19).
          Hovering "Contact me" types out the contact details next to it (contact.js). -->
@@ -158,14 +180,14 @@ InDesign</p>
          --x, --w: left edge and width (Figma pixels); --top: where it starts (the chain of places in styles.css, .cactus)
          --next: where the next paragraph starts (the last one has the class "lab-text-last" instead) -->
     <div class="lab-text-track" style="--top: var(--c-text-1); --w: 202; --next: calc(var(--c-text-2) - 19.2 * var(--u))">
-      <p class="lab-text">I chose research the sabra. <em>I feel very Israeli, Israel is the only home I have, but I don't get the privilege of the title "tzabar", because I was born in America.</em> Early in my research I discovered that <strong>the sabra itself came from America</strong>. That's where the project's question was born: <strong>why did an immigrant plant, become the symbol of the rooted Israeli?</strong>, and what actually makes someone a tzabar?</p>
+      <p class="lab-text">I chose to research the sabra. <em>I feel very Israeli, Israel is the only home I have, but I don't get the privilege of the title "tzabar", because I was born in America.</em> Early in my research I discovered that <strong>the sabra itself came from America</strong>. That's where the project's question was born: <strong>why did an immigrant plant, become the symbol of the rooted Israeli?</strong>, and what actually makes someone a tzabar?</p>
     </div>
     <!-- (from here each paragraph comes up together with its spread: the same --top) -->
     <div class="lab-text-track" style="--top: var(--c-text-2); --w: 202; --next: calc(var(--c-text-3) - 19.2 * var(--u))">
       <p class="lab-text">My research was both biological and cultural. The sabra spreads quickly, puts down deep roots, grows upward, reproduces easily, and survives a harsh climate with little water. <strong>The more I learned about it, the more I understood that these traits describe the Israeli very precisely</strong>, just not the way we usually think.</p>
     </div>
     <div class="lab-text-track" style="--top: var(--c-text-3); --w: 202; --next: calc(var(--c-text-4) - 19.2 * var(--u))">
-      <p class="lab-text">In my opinion, <em>these trates don't necessarily describe only an Israeli who was born here.</em> <strong>A tzabar is someone who puts down roots here and survives the hardship.</strong></p>
+      <p class="lab-text">In my opinion, <em>these traits don't necessarily describe only an Israeli who was born here.</em> <strong>A tzabar is someone who puts down roots here and survives the hardship.</strong></p>
     </div>
     <!-- The pictures on the right (Figma: Frame 140, a column 204 wide, 56 apart), after the 8th spread has
          settled: they come up one at a time from the bottom of the screen and stick at the top right, one under
@@ -190,14 +212,14 @@ InDesign</p>
 
   <!-- The title (its shapes and organic letters) first, then the code that draws it -->
   <!-- Phones: the rotate prompt and the tap effects (first, so the other scripts can use them) -->
-  <script src="mobile.js?v=20261129b"></script>
-  <script src="phone.js?v=20261129p"></script>
-  <script src="pieces.js?v=20261108h"></script>
+  <script src="mobile.js?v=20261130b"></script>
+  <script src="phone.js?v=20261130b"></script>
+  <script src="pieces.js?v=20261111a"></script>
   <script src="cactus-title.js?v=20261113e"></script>
-  <script src="lab.js?v=20261129u"></script>
+  <script src="lab.js?v=20261130b"></script>
   <script src="contact.js?v=20261128b"></script>
   <script src="fold-count.js?v=20261129e"></script>
-  <script src="page-change.js?v=20261128c"></script>
+  <script src="page-change.js?v=20261130b"></script>
   <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
   <script src="cursor.js?v=20261127b"></script>
   <script src="type-texts.js?v=20261129p"></script>

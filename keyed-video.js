@@ -156,15 +156,20 @@
     function draw() {
       const W = video.videoWidth, H = video.videoHeight;
       if (!W || !seen || !ready) return;
-      const bw = box.clientWidth, bh = box.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (canvas.width !== Math.round(bw * dpr) || canvas.height !== Math.round(bh * dpr)) {
-        canvas.width = Math.round(bw * dpr); canvas.height = Math.round(bh * dpr);
-      }
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      const bw = box.clientWidth, bh = box.clientHeight;
+      if (!bw || !bh) return;
       // the part of the frame that shows in the box (like object-fit: cover, --zoom times bigger)
       const zoom = parseFloat(getComputedStyle(box).getPropertyValue("--zoom")) || 1;
       const scale = Math.max(bw / W, bh / H) * zoom;
       const cw = bw / scale / W, ch = bh / scale / H;
+      // As sharp as the screen is (a phone has 3 real pixels for each pixel of the page: it used to be drawn
+      // for 2 at most, and stretched, which made it soft there), but never with more pixels than the video
+      // itself has for this part (that would only be slower, not sharper).
+      const dpr = Math.min(window.devicePixelRatio || 1, 3, Math.max(1, 1 / scale));
+      if (canvas.width !== Math.round(bw * dpr) || canvas.height !== Math.round(bh * dpr)) {
+        canvas.width = Math.round(bw * dpr); canvas.height = Math.round(bh * dpr);
+      }
+      gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform4f(where("crop"), (1 - cw) / 2, (1 - ch) / 2, cw, ch);
       if (mode === 0) packageShape(W, H);
       gl.activeTexture(gl.TEXTURE0);
@@ -183,7 +188,11 @@
       const onTick = () => { draw(); requestAnimationFrame(onTick); };
       requestAnimationFrame(onTick);
     }
-    // (only while it is on the screen)
-    new IntersectionObserver((entries) => { seen = entries[0].isIntersecting; if (seen) draw(); }).observe(box);
+    // (only while it is on the screen: out of sight the video itself is paused too, so it costs nothing)
+    new IntersectionObserver((entries) => {
+      seen = entries[0].isIntersecting;
+      if (seen) { const start = video.play(); if (start) start.catch(() => {}); draw(); }
+      else video.pause();
+    }).observe(box);
   });
 })();

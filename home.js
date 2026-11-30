@@ -737,6 +737,7 @@ function slideNavIn() {
 // The screen starts empty: every shape waits beyond the edge of the screen, on the line of its first slide,
 // and that slide brings it straight in (through where it used to wait, without stopping) and on into the name.
 function playOpening() {
+  window.scrollTo(0, 0);   // (opened again from lower down the gallery: the opening is at the top of the page)
   const homeUnit = flow.clientWidth / 1440 * HOME_SCALE;
   const shift = nameShift();
   const screenRight = 1440 / HOME_SCALE, screenBottom = window.innerHeight / homeUnit;

@@ -81,6 +81,13 @@ body {
   height: 100%;
 }
 
+/* A phone held sideways likes to make small letters bigger by itself, which would push the texts out of
+   their places: every text keeps the size it is given */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   background-color: var(--color-background);
   overflow: hidden; /* one screen, no scrolling */
@@ -1851,20 +1858,10 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
   top: var(--top);
 }
 
-/* The title inverts what is under it ("exclusion"): black on the white page. The spreads, the front cover
-   too, lie over the title.
-   The title's shapes are black, so invert(1) first makes them white, then "difference" blends them.
-   Over the black end this already turns the title white, so the white copy is not needed here. */
-.cactus .lab-first {
-  filter: invert(1);
-  mix-blend-mode: difference;
-}
-
-/* At the end the white title is the next project's name (lab.js), so it is needed here too. It lies inside
-   the inverted first screen, so it is inverted once more of its own: it stays white over the black end. */
-.cactus .lab-white {
-  filter: invert(1);
-}
+/* (The title used to be blended over the page with "difference" here, from when the front cover lay under
+   it. Nothing lies under the title any more (the cover lies over it, like the other spreads), so the blend
+   only made this title a slightly different black from every other title, and a little jump of colour
+   when the page opened. It is a plain title now, the same black as all of them.) */
 
 /* The front cover: over the title, like the other spreads (the title does not show over it) */
 .cactus .cactus-under-title {
@@ -3116,6 +3113,10 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
      stays 40px above the arrows. */
   --tu: calc(52.513 / 126.225 * var(--p));
   --phone-arrow-w: calc(20.28 * var(--p));
+  /* (not a "container" here: in browsers of a year or two ago a container held on to its "fixed" parts, so
+     the title, the arrows and the counter scrolled away with the page instead of staying on the screen.
+     The page is as wide as the screen on a phone, so --u measures the same without it.) */
+  container-type: normal;
   /* one column (not a grid: in a grid each part could only stay in place inside its own row) */
   display: flex;
   flex-direction: column;
@@ -3155,11 +3156,31 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
   position: fixed;   /* (the title stays where it is: the short texts scroll out behind it, like the big
                         version, and the pictures slide up over it) */
   z-index: 2;
-  top: calc(44svh - var(--title-cy, 512) * var(--u));
-  left: calc(50% - var(--title-cx, 720) * var(--u));
-  width: calc(1440 * var(--u));
-  height: calc(1024 * var(--u));
+  /* it covers the screen (as tall as the screen is while the browser's bars show), so a piece's place in it
+     is its place on the screen: lab.js gives every piece a box of whole pixels (mobile.js works it out) */
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100svh;
   background: none;
+  pointer-events: none;   /* (only its letters feel a finger: taps anywhere else reach the page under it) */
+}
+
+.is-phone-portrait .lab-first .lab-title-hover,
+.is-phone-portrait .lab-first .lab-first-screen {
+  pointer-events: auto;
+}
+
+/* The pieces' thin outline on the phone: one real pixel of the screen past each edge (mobile.js sets
+   --piece-stroke from how sharp the screen is). The pieces stand on whole pixels there, so the outline ends
+   on a pixel's edge and the letters' edges are perfectly sharp; mobile.js allows for it in the gaps between
+   the letters, so letters and gaps come out at Figma's sizes. */
+.is-phone-portrait .flow-piece path,
+.is-phone-portrait .lab-morph path,
+.is-phone-portrait .project-arrive-piece path,
+.phone-title-piece path {
+  stroke-width: var(--piece-stroke, 1px);
 }
 
 .is-phone-portrait .lab-first-screen {
@@ -3435,16 +3456,18 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
   bottom: calc(20 * var(--p));
   display: block;
   width: var(--item-w, var(--slot-w));   /* (phone.js: all the pictures of a row the same height) */
-  height: auto;
+  height: var(--item-h, auto);           /* (phone.js: that height, the same for every small picture on every page) */
   margin-left: var(--item-left, calc(var(--slot) * (var(--slot-w) + 8 * var(--p))));
   aspect-ratio: auto;
+  object-fit: cover;                     /* (a picture fills its box in its own shape, never squeezed) */
   translate: none;
 }
 
 .is-phone-portrait .lab .phone-side-rail > .phone-side-item img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* (Mea Shearim's dancing figure: a box of its own shape) */
@@ -3458,7 +3481,11 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 100svh;   /* (the whole screen at the end, like the big version) */
+  /* the whole screen at the end, like the big version: as tall as the screen is at its tallest (when the
+     browser's bars have hidden, as they do while scrolling down), so no strip of the page is left showing
+     above the black */
+  height: 100vh;
+  height: 100lvh;
   margin: 96px calc(-1 * var(--phone-margin)) 0;
   z-index: 5;   /* (it slides up over the pictures that stay in place, and over the paragraphs) */
   background-color: #000000;
@@ -3587,14 +3614,23 @@ html:has(.project-arrive) .phone-menu-button {
   clip-path: inset(0);
 }
 
+/* (it covers the screen like the first screen does, and stands still: lab.js gives its pieces the very
+   places the next project's page will give them) */
 .is-phone-portrait .lab-footer .lab-footer-title {
   --u: var(--tu);
-  position: relative;
-  top: auto;
+  position: fixed;
+  top: 0;
+  left: 0;
   flex: none;
-  width: calc(1440 * var(--u));
-  height: calc(var(--title-full-h, 450) * var(--u));
-  translate: calc((720 - var(--title-cx, 720)) * var(--u)) 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100svh;
+  translate: none;
+  pointer-events: none;   /* (only its letters can be tapped) */
+}
+
+.is-phone-portrait .lab-footer .lab-footer-title .lab-title-hover {
+  pointer-events: auto;
 }
 
 /* ----- The About page on the phone (Figma "iPhone 16 - 8") -----
@@ -3652,13 +3688,24 @@ html:has(.project-arrive) .phone-menu-button {
   overflow: visible;
 }
 
+/* (the same colour and the same thin outline as on the project page, styles above: the built title and the
+   page's title are the same to the pixel, so opening the page nothing changes) */
 .phone-title-piece path {
   fill: var(--color-shape);
   stroke: var(--color-shape);
-  stroke-width: 2px;   /* (a little more than the shapes elsewhere: these pieces stand at uneven fractions of a
-                          pixel, so touching pieces always look merged, with no light line between them) */
   stroke-linejoin: miter;
   vector-effect: non-scaling-stroke;
+}
+
+/* A piece on its way from a home page letter: it sets off in the letters' black and takes the title's
+   colour as it goes (before, it changed colour all at once, the moment a picture was tapped) */
+.phone-title-piece.is-from-home path {
+  animation: piece-to-title-colour 900ms ease-in-out both;
+}
+
+@keyframes piece-to-title-colour {
+  from { fill: #000000; stroke: #000000; }
+  to   { fill: var(--color-shape); stroke: var(--color-shape); }
 }
 
 .phone-home.is-leaving {

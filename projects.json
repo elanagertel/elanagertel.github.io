@@ -64,13 +64,13 @@
     "videos": [
       {
         "url": "https://youtube.com/shorts/j_si7yggyx4",
-        "ratio": "16:9",
+        "ratio": "866:1786",
         "title": "Sense: the app (screen recording)",
         "fit": "cover"
       },
       {
         "url": "https://youtu.be/RXTkSaDcWvY",
-        "ratio": "4:3",
+        "ratio": "1192:720",
         "title": "Sense: an intentional, wellbeing shopping experience (landing page)",
         "fit": "cover"
       }

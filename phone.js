@@ -244,6 +244,9 @@
         group.forEach((track) => {
           const width = rowH * shapeOf(track);
           track.style.setProperty("--item-w", `${width}px`);
+          // (and its height, said outright: every small picture on every page is exactly this tall, in
+          // every browser, whatever it makes of the picture's own proportions)
+          track.style.setProperty("--item-h", `${rowH}px`);
           track.style.setProperty("--item-left", `${left}px`);
           left += width + gap;
         });
@@ -275,10 +278,20 @@
     }));
     const bigOnes = parts.map((part) => part.el).filter((el) => el.matches(".lab-track"));
     let blendFrame = 0;
+    // (On a phone the page scrolls a frame or two ahead of what a script can see. So the edge of a big picture
+    // that is moving away is taken a little further on than it was measured, by twice its last move: the
+    // blended copy then never shows past the picture's real edge, where it would flash as a negative.)
+    const lastTop = new Map();
     function blendOverlaps() {
       blendFrame = 0;
       const H = window.innerHeight;
-      const big = bigOnes.map((el) => el.getBoundingClientRect()).filter((r) => r.bottom > 0 && r.top < H);
+      const big = bigOnes.map((el) => {
+        const r = el.getBoundingClientRect();
+        const moved = lastTop.has(el) ? r.top - lastTop.get(el) : 0;   // (up: less than 0)
+        lastTop.set(el, r.top);
+        const ahead = Math.min(80, 2 * Math.abs(moved));
+        return { left: r.left, right: r.right, top: r.top + (moved > 0 ? ahead : 0), bottom: r.bottom - (moved < 0 ? ahead : 0) };
+      }).filter((r) => r.bottom > 0 && r.top < H);
       copies.forEach(({ copy }) => {
         const r = copy.getBoundingClientRect();
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -291,7 +304,13 @@
       });
     }
     if (copies.length) {
-      window.addEventListener("scroll", () => { if (!blendFrame) blendFrame = requestAnimationFrame(blendOverlaps); }, { passive: true });
+      let settle = 0;
+      window.addEventListener("scroll", () => {
+        if (!blendFrame) blendFrame = requestAnimationFrame(blendOverlaps);
+        // (and once more when the scrolling has stopped: then every edge is exactly where it was measured)
+        clearTimeout(settle);
+        settle = setTimeout(blendOverlaps, 140);
+      }, { passive: true });
       window.addEventListener("load", blendOverlaps);
       blendOverlaps();
     }
@@ -419,40 +438,56 @@
       el.classList.toggle("phone-intro-school", x >= 200 && x < 450 && y >= 860);   // (its bottom on the year's bottom, styles.css)
     });
 
-    // The title's size: as wide as the room between the arrows, but never taller than about half the screen.
-    // (TITLE_PIECES: [shape, width, x, y] in Figma pixels; pieces.js has each shape's proportions.)
-    const boxes = TITLE_PIECES.map(([number, width, x, y]) => {
-      const [, , vw, vh] = PIECE_SHAPES["flow-piece-" + number + ".svg"].viewBox.split(/[\s,]+/).map(Number);
-      const w = width * TITLE_SCALE;
-      return [x, y, x + w, y + w * vh / vw];
-    });
-    const left = Math.min(...boxes.map((b) => b[0])), right = Math.max(...boxes.map((b) => b[2]));
-    const top = Math.min(...boxes.map((b) => b[1])), bottom = Math.max(...boxes.map((b) => b[3]));
-    lab.style.setProperty("--title-cx", (left + right) / 2);
-    lab.style.setProperty("--title-cy", (top + bottom) / 2);
-    lab.style.setProperty("--title-w", right - left);
-    lab.style.setProperty("--title-full-h", bottom - top);
+    // The brief and the solution stand one under the other at the bottom of the first screen (Figma: y 734
+    // and 759, one line each). On a phone a longer brief takes two lines, and its second line ran into the
+    // solution under it; and a long solution reached below the bottom of the screen. So the two are stacked
+    // from the bottom up: the solution keeps Figma's place unless it would not fit on the screen (then it
+    // moves up until it does), and the brief stands right above it, however many lines it takes, at Figma's
+    // distance (5.16).
+    // No text may lie on another. If the brief would reach up into the texts over it (the name and the
+    // technique), then, in this order: the two go down as far as the screen allows; the texts over them go
+    // up as far as the counter under the arrows allows; and on a very small screen, where there is simply
+    // not room for it all, the two go down past the bottom edge (they scroll up with the page).
+    // (Measured by their places in the page, not on the screen: they may be sliding in just now.)
+    const intros = [...lab.querySelectorAll(".lab-intro")];
+    const brief = intros.find((el) => el.style.getPropertyValue("--py") === "734");
+    const solution = intros.find((el) => el.style.getPropertyValue("--py") === "759");
+    const overThem = intros.filter((el) => el !== brief && el !== solution);
+    function stackBrief() {
+      if (!brief || !solution || !root.classList.contains("is-phone-portrait")) return;
+      intros.forEach((el) => { el.style.top = ""; });
+      const pp = window.innerWidth / 393, H = window.phoneScreen()[1];
+      let top = Math.min(solution.offsetTop, H - 12 - solution.offsetHeight);          // the solution's top
+      let above = Math.min(brief.offsetTop, top - 5.16 * pp - brief.offsetHeight);     // the brief's top
+      // (the school is moved up by its own height, styles.css: its bottom is where its top is said to be)
+      const school = (el) => el.classList.contains("phone-intro-school");
+      const bottomOf = (el) => el.offsetTop + (school(el) ? 0 : el.offsetHeight);
+      const topOf = (el) => el.offsetTop - (school(el) ? el.offsetHeight : 0);
+      let missing = overThem.length ? Math.max(...overThem.map(bottomOf)) + 4 - above : 0;
+      if (missing > 0) {
+        const down = Math.min(missing, Math.max(0, H - 4 - solution.offsetHeight - top));
+        above += down; top += down; missing -= down;
+      }
+      if (missing > 0) {
+        // (the counter: 65 under the middle of the screen, 12px letters; a little room under it)
+        const up = Math.min(missing, Math.max(0, Math.min(...overThem.map(topOf)) - (H / 2 + 65 * pp + 15 + 6)));
+        if (up > 0) overThem.map((el) => [el, el.offsetTop - up]).forEach(([el, y]) => { el.style.top = `${y}px`; });
+        missing -= up;
+      }
+      if (missing > 0) { above += missing; top += missing; }
+      brief.style.top = `${above}px`;
+      solution.style.top = `${top}px`;
+    }
+    stackBrief();
+    (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(stackBrief);
+    document.fonts.ready.then(stackBrief);
 
-    // Then measure where the title's shapes really are, and nudge it so its middle is exactly in the
-    // middle of the screen (left to right), at Figma's height
-    const first = document.getElementById("lab-first");
-    function centreTitle() {
-      first.style.translate = "";
-      const shapes = [...first.querySelectorAll(".lab-piece")].map((el) => el.getBoundingClientRect());
-      if (!shapes.length) return;
-      // (the title stays on the screen while the page scrolls: measured on the screen itself)
-      const box = { left: 0, top: 0, width: window.innerWidth, height: first.parentElement.offsetHeight };
-      const midX = (Math.min(...shapes.map((r) => r.left)) + Math.max(...shapes.map((r) => r.right))) / 2;
-      const midY = (Math.min(...shapes.map((r) => r.top)) + Math.max(...shapes.map((r) => r.bottom))) / 2;
-      // its middle: 37.5% + 15.3 down the screen (Figma "iPhone 16 - 7"), or higher for a tall title,
-      // so its bottom stays 40px above the arrows
-      const height = Math.max(...shapes.map((r) => r.bottom)) - Math.min(...shapes.map((r) => r.top));
-      const pp = window.innerWidth / 393;
-      const wanted = Math.min(box.height * 0.375 + 15.3 * pp, box.height * 0.5 + 20 * pp - 40 - height / 2);
-      // (moved by whole screen pixels: a move by a part of a pixel can show a thin white line between the
-      // shapes, appearing and disappearing)
-      const dpr = window.devicePixelRatio || 1, snap = (v) => Math.round(v * dpr) / dpr;
-      first.style.translate = `${snap(box.left + box.width / 2 - midX)}px ${snap(box.top + wanted - midY)}px`;
+    // The title: lab.js places its pieces on whole pixels of the screen (mobile.js works out where:
+    // window.phoneTitle), with its middle in the middle across and at Figma's height; titleBox is its box on
+    // the screen. The pictures are sized around it.
+    let titleBox = null;
+    function placeTitle() {
+      if (window.layoutPhoneTitle) titleBox = window.layoutPhoneTitle();
       sizePictures();
     }
 
@@ -493,20 +528,33 @@
       return seen.get(img);
     }
     function sizePictures() {
-      const shapes = [...first.querySelectorAll(".lab-piece")].map((el) => el.getBoundingClientRect());
-      if (!shapes.length) return;
+      // (the title's own box, as it was laid out: its pieces may be sliding in or out just now, page-change.js,
+      // and measuring them then put the pictures in the wrong place)
+      if (!titleBox) return;
       const pp = window.innerWidth / 393;
-      const titleTop = Math.min(...shapes.map((r) => r.top)), titleBottom = Math.max(...shapes.map((r) => r.bottom));
+      const titleTop = titleBox.top, titleBottom = titleBox.top + titleBox.height;
       const titleMid = (titleTop + titleBottom) / 2, titleTall = titleBottom - titleTop + 8 * pp;   // (a little to spare)
       const wide = 358 * pp;                                        // the room between the margins
       const roomTop = 86 * pp;   // (just under the name)
+      // Pictures of ONE OBJECT (the cactus book's cover and spreads; the page names them with
+      // data-one-scale, and data-one-scale-part says which part of those pictures the object takes up at
+      // most: left, top, width, height, 0 to 1, measured from the files) are all drawn at one scale and in
+      // one place, like on the big version: the book stays the same size from cover to cover, and each
+      // spread covers the one before it completely. (Sized each by its own shape, the upright cover came out
+      // taller than the spreads, and its edges kept showing behind every spread after it.)
+      const oneScale = lab.dataset.oneScale || "";
+      const onePart = (lab.dataset.oneScalePart || "").trim().split(/\s+/).map(Number);
+      const oneTracks = oneScale && onePart.length === 4 ? [...lab.querySelectorAll(":scope > " + oneScale)] : [];
+      const figmaW = (track) => parseFloat(track.style.getPropertyValue("--w")) || 0;
+      const widestOne = oneTracks.reduce((a, b) => (figmaW(b) > figmaW(a) ? b : a), oneTracks[0]);
       lab.querySelectorAll(":scope > .lab-track, :scope > .lab-side-track:not(.phone-side)").forEach((track) => {
         const pics = track.matches(".lab-side-track") ? [...track.querySelectorAll(".lab-side img")] : [track.querySelector(".lab-media")];
         if (!pics[0]) return;
+        const one = oneTracks.includes(track) && widestOne.querySelector(".lab-media") && figmaW(track);
         // (one picture: what is seen of it, without its see-through edges; a row of pictures: as wide as
         // all of them side by side, 8 apart)
-        const part = pics.length === 1 ? visiblePart(pics[0]) : [0, 0, 1, 1];
-        const ratio = pics.length === 1 ? ratioOf(pics[0]) * part[2] / part[3]
+        const part = one ? onePart : pics.length === 1 ? visiblePart(pics[0]) : [0, 0, 1, 1];
+        const ratio = pics.length === 1 ? ratioOf(one ? widestOne.querySelector(".lab-media") : pics[0]) * part[2] / part[3]
           : pics.reduce((sum, el) => sum + ratioOf(el), 0) + (pics.length - 1) * 8 * pp / (225 * pp);
         let w, h, top;   // (the size of what is seen)
         if (ratio >= 1) {
@@ -528,7 +576,8 @@
         const holder = pics.length > 1 ? track.querySelector(".lab-side") : pics[0];
         // the whole picture is bigger than what is seen, and moved so what is seen fills the spot
         const fullW = w / part[2], fullH = h / part[3];
-        holder.style.width = `${fullW}px`;
+        // (one object: this picture's own Figma width beside the widest one's, so all share one scale)
+        holder.style.width = `${one ? fullW * figmaW(track) / figmaW(widestOne) : fullW}px`;
         holder.style.maxWidth = "none";
         holder.style.flex = "none";
         const dx = (0.5 - (part[0] + part[2] / 2)) * fullW, dy = (0.5 - (part[1] + part[3] / 2)) * fullH;
@@ -538,8 +587,8 @@
       // how long the project's small name waits, lab.js)
       window.dispatchEvent(new Event("phone-pictures-placed"));
     }
-    requestAnimationFrame(centreTitle);
-    (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(centreTitle);
+    placeTitle();
+    (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(placeTitle);
 
     // ----- The counter -----
     // This project's number ("1  /" and "/  05", fold-count.js) stays on the screen, right under the arrows,
@@ -614,6 +663,7 @@
 
   const SLIDE = 550;                 // ms for one straight slide (like the big version)
   const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
+  const EASE_ON = "cubic-bezier(0.25, 1, 0.5, 1)";   // for a thing already moving: it goes on at speed, and stops softly
   const LETTER = 57.21;              // a letter's size in the name (Figma: 2 × 2 pieces)
 
   // Places are in Figma phone px, on the page (Figma frame 12)
@@ -816,9 +866,18 @@
       const home = START.indexOf(thing);
       const dx = (COLS[place % 3] - COLS[home % 3]) * p, dy = (ROWS[Math.floor(place / 3)] - ROWS[Math.floor(home / 3)]) * p;
       const els = thing.el ? [thing.el] : [thing.item, ...thing.textEls];   // (a picture with its number and name)
+      const to = dx || dy ? `${dx}px ${dy}px` : "";
+      const now = performance.now();
       els.forEach((el) => {
-        el.style.transition = `translate ${STEP_TIME}ms ${EASE}`;
-        el.style.translate = dx || dy ? `${dx}px ${dy}px` : "";
+        if (el.gridTo === to) return;   // (it is not sent anywhere new: left alone)
+        // A thing that is still sliding when it is sent on to its next place keeps its speed and only stops
+        // softly at the end (before, every new slide began from a standstill, so on a longer scroll the
+        // letters and pictures kept stopping short and starting again: they looked stuck, then jumped).
+        const sliding = now < (el.gridUntil || 0);
+        el.style.transition = `translate ${STEP_TIME}ms ${sliding ? EASE_ON : EASE}`;
+        el.style.translate = to;
+        el.gridTo = to;
+        el.gridUntil = now + STEP_TIME;
       });
       if (thing.item) thing.gridMove = [dx, dy];
     });
@@ -830,7 +889,9 @@
     if (!home.classList.contains("is-done") || leaving) return;   // (not during the opening or going to a project)
     gathered += amount;
     const now = performance.now();
-    if (Math.abs(gathered) < STEP_SCROLL || now - lastStep < STEP_TIME * 0.6) return;
+    // (a new step only once the slide before it has all but arrived: starting it sooner made pictures and
+    // letters cross over each other on the way, in the middle of their slides)
+    if (Math.abs(gathered) < STEP_SCROLL || now - lastStep < STEP_TIME * 0.85) return;
     const step = gathered > 0 ? 1 : -1;
     gathered = 0;
     if (steps + step < 0) return;   // (back at the start: it stays)
@@ -867,25 +928,24 @@
     "mahshuf.html": "mahshuf-title.js",
     "how-to-be-pretty.html": "pretty-title.js",
   };
-  const shapeFiles = {};
-  function shapeOf(number) {   // a title piece's outline (images/flow-piece-NN.svg)
-    const file = "images/flow-piece-" + number + ".svg";
-    if (!shapeFiles[file]) shapeFiles[file] = fetch(file).then((r) => r.text())
-      .then((text) => new DOMParser().parseFromString(text, "image/svg+xml").documentElement);
-    return shapeFiles[file];
-  }
+  // (each title is read once and kept; all of them are read as soon as the gallery is ready, so a tap on a
+  // picture answers at once, also on a slow connection. The pieces' outlines come from pieces.js.)
+  const titles = {};
   function readTitle(href) {   // the project's title (the same file the project page draws it from)
-    return fetch(TITLE_FILES[href]).then((r) => r.text())
+    if (!titles[href]) titles[href] = fetch(TITLE_FILES[href]).then((r) => r.text())
       .then((text) => new Function(text + "\nreturn { pieces: TITLE_PIECES, scale: TITLE_SCALE };")());
+    return titles[href];
   }
+  const readAllTitles = () => Object.keys(TITLE_FILES).forEach((href) => readTitle(href).catch(() => { delete titles[href]; }));
+  (window.requestIdleCallback || ((todo) => setTimeout(todo, 1200)))(readAllTitles);
 
   async function goToProject(entry) {
     leaving = true;
     home.classList.add("is-leaving");
     const href = entry.pr.href;
+    if (window.pageChange && window.pageChange.prefetch) window.pageChange.prefetch(href);   // (it opens at once after)
     let title;
     try { title = await readTitle(href); } catch (e) { location.href = href; return; }
-    const shapes = await Promise.all(title.pieces.map(([number]) => shapeOf(number)));
     // First the letters spread a little, like the big version when the mouse is on a picture (the pictures
     // stay, and no piece touches them); then the pieces go straight on into the title, while the pictures
     // slide out to their sides (their numbers and names go away) with the pieces that are not needed
@@ -894,30 +954,25 @@
     const BUILD_AT = SPREAD_TIME; // when the pieces set off into the title
     // (where the pictures are: the spread keeps clear of them; it may touch their numbers and names)
     const keepClear = pictures.map((ph) => ph.item.getBoundingClientRect());
-    pictures.forEach((ph) => {
+    pictures.forEach((ph, k) => {
       setTimeout(() => ph.texts.forEach((t) => t.clear()), OUT_AT);
-      const [gx, gy] = ph.gridMove || [0, 0];   // (where scrolling has moved it in the grid)
-      ph.item.animate([{ translate: `${gx}px ${gy}px` }, { translate: `${gx + ph.outside}px ${gy}px` }],
+      // Each picture leaves through the side of the screen it is nearest to NOW: scrolling turns the grid, so
+      // a picture can stand in another column than the one it started in (leaving by its first place's side
+      // left some of them standing on the screen while the title was built).
+      const now = keepClear[k];
+      const shift = getComputedStyle(ph.item).translate;   // (where it is at this moment, even in mid-slide)
+      const [gx, gy] = shift && shift !== "none" ? shift.split(" ").map(parseFloat).concat(0) : [0, 0];
+      const W = window.innerWidth;
+      const out = now.left + now.width / 2 < W / 2 ? -(now.right + 40 * p) : W - now.left + 40 * p;
+      ph.item.animate([{ translate: `${gx}px ${gy}px` }, { translate: `${gx + out}px ${gy}px` }],
         { duration: SLIDE, delay: OUT_AT, easing: EASE, fill: "both" });
     });
 
-    // where each title piece goes on the screen (as the project page draws it)
+    // Where each title piece goes on the screen: exactly where the project page draws it (the same
+    // function places it there, mobile.js: on whole pixels, the same size and place), so when the page
+    // opens the title is simply there and nothing moves or changes.
     const W = window.innerWidth, H = window.innerHeight;
-    const boxes = title.pieces.map(([number, width, x, y], i) => {
-      const [, , vw, vh] = shapes[i].getAttribute("viewBox").split(/[\s,]+/).map(Number);
-      const w = width * title.scale;
-      return { x, y, w, h: w * vh / vw };
-    });
-    const left = Math.min(...boxes.map((b) => b.x)), right = Math.max(...boxes.map((b) => b.x + b.w));
-    const top = Math.min(...boxes.map((b) => b.y)), bottom = Math.max(...boxes.map((b) => b.y + b.h));
-    // (the same size and place as on the page: the same pieces' size for every title, letters 52.51 wide;
-    // a tall title a little higher, so its bottom stays 40px above the arrows)
-    const tu = 52.513 / 126.225 * p;
-    const mid = [W / 2, Math.min(H * 0.375 + 15.3 * p, 0.5 * H + 20 * p - 40 - (bottom - top) * tu / 2)];
-    const targets = boxes.map((b) => ({
-      x: mid[0] + (b.x - (left + right) / 2) * tu, y: mid[1] + (b.y - (top + bottom) / 2) * tu,
-      w: b.w * tu, h: b.h * tu,
-    }));
+    const targets = window.phoneTitle(title.pieces, title.scale, ...window.phoneScreen()).boxes;
 
     // the pieces on the screen now, and the nearest one for each place in the title
     const sources = [];
@@ -999,14 +1054,8 @@
     document.body.appendChild(layer);
     let end = 0;
     targets.forEach((t, i) => {
-      const svg = shapes[i].cloneNode(true);
-      svg.setAttribute("class", "phone-title-piece");
-      svg.removeAttribute("width");
-      svg.removeAttribute("height");
-      svg.style.left = t.x + "px";
-      svg.style.top = t.y + "px";
-      svg.style.width = t.w + "px";
-      svg.style.height = t.h + "px";
+      // (the title's own piece, drawn exactly as the project page draws it)
+      const svg = window.titlePiece(title.pieces[i][0], t, "phone-title-piece");
       layer.appendChild(svg);
       const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
       const [sx, sy] = spreadFrom(from[i], fromScale[i]);
@@ -1034,7 +1083,8 @@
       // is there does it turn into the title's piece, in the same spot (so nothing jumps on the way)
       const own = shapeIn(src.piece), frame = own.getBBox();
       const copy = document.createElementNS(SVG_NS, "svg");
-      copy.setAttribute("class", "phone-title-piece");
+      // (is-from-home: it starts in the home letters' black and takes the title's colour on the way, styles.css)
+      copy.setAttribute("class", "phone-title-piece is-from-home");
       copy.setAttribute("viewBox", `${frame.x} ${frame.y} ${frame.width} ${frame.height}`);
       copy.setAttribute("preserveAspectRatio", "none");
       const path = own.cloneNode(true);

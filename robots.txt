@@ -1,0 +1,4 @@
+# Search engines may read the whole site; the list of its pages:
+User-agent: *
+Allow: /
+Sitemap: https://elanagertel.github.io/sitemap.xml

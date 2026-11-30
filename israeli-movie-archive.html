@@ -4,13 +4,34 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Israeli Movie Archive — Elana Gertel</title>
+  <!-- For search engines, and for the little preview that shows when the page's link is sent in a message
+       or posted (the picture is the big ELANA GERTEL of the home page's opening) -->
+  <meta name="description" content="A “historical witness” experience of the Israeli movie archives: a new index website for the Israeli Movie Archive.">
+  <link rel="canonical" href="https://elanagertel.github.io/israeli-movie-archive.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Elana Gertel — Portfolio">
+  <meta property="og:title" content="Israeli Movie Archive — Elana Gertel">
+  <meta property="og:description" content="A “historical witness” experience of the Israeli movie archives: a new index website for the Israeli Movie Archive.">
+  <meta property="og:url" content="https://elanagertel.github.io/israeli-movie-archive.html">
+  <meta property="og:image" content="https://elanagertel.github.io/images/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ELANA GERTEL, written in big black shapes">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- The colour of the browser's own bars on a phone: the page's colour, so the page seems to fill the screen -->
+  <meta name="theme-color" content="#f8f9f4">
+  <!-- The icon when the site is saved to a phone's home screen (like the tab's icon: a black square) -->
+  <link rel="apple-touch-icon" href="images/touch-icon.png">
+  <!-- The videos come from YouTube: the browser gets in touch with it early, so they start sooner -->
+  <link rel="preconnect" href="https://www.youtube-nocookie.com">
+  <link rel="preconnect" href="https://i.ytimg.com">
   <!-- The icon in the browser tab: a black square on white -->
   <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
   <!-- Fonts from Google Fonts: Averia Serif Libre (the names' hover texts and contact Me), Comme (the texts at the bottom of the page) and Crimson Text (the small texts) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Comme:wght@400&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
-  <link rel="stylesheet" href="styles.css?v=20261129zx">
+  <link rel="stylesheet" href="styles.css?v=20261130b">
   <!-- Show the page only once the title is drawn (the marker "page-ready" comes after the scripts) -->
   <link rel="expect" href="#page-ready" blocking="render">
   <!-- The texts that type themselves out stay hidden until type-texts.js is ready to type them
@@ -117,9 +138,17 @@ Website</p>
     <!-- The video (Figma: "הגשה קצרה אינדקס 1"): it slides up from the bottom of the screen and stops in
          the middle of the screen. It plays by itself, silent and on a loop. Until the file
          images/archive-video.mp4 is there, its still (the poster) shows instead. -->
-    <div class="lab-track archive-track">
-      <!-- The video (YouTube): its link is in projects.json; youtube.js puts the player here -->
-      <div class="lab-media lab-youtube" data-video="1"></div>
+    <!-- (--h: the video's height for its 932 width: it is 16:10) -->
+    <div class="lab-track archive-track" style="--h: 582.5">
+      <!-- The video: the file itself, on the site (images/archive-index.mp4, the original, 3442 × 2160), so it is
+           sharp from its first frame on every screen (YouTube sent it soft at first, and softer on phones). It
+           plays by itself, silent and on a loop, only while it is near the screen (youtube.js). --zoom: a little
+           bigger than its box, so the thin black edges in the video itself are cut off. Its still (the box's
+           background, the video's first frame) shows until it has loaded. -->
+      <div class="lab-media lab-video-box" style="--zoom: 1.04; background-image: url(images/archive-index-still.webp); background-size: 104% auto">
+        <video src="images/archive-index.mp4" poster="images/archive-index-still.webp" autoplay muted loop playsinline preload="metadata"
+               disablepictureinpicture disableremoteplayback aria-label="The new index website of the Israeli Movie Archive, scrolled through"></video>
+      </div>
     </div>
 
     <!-- The story (Figma: the text in Frame 93, x 65, 167 wide, Averia Serif Libre 12), in two paragraphs (the first comes up together with the video):
@@ -128,10 +157,10 @@ Website</p>
          there for a while, and is pushed up and out of the top as the next one comes up.
          Only then does the video leave, and only then do the closing texts come in (timing: .archive in styles.css). -->
     <div class="lab-text-track archive-text" style="--top: var(--a-p1); --next: calc(var(--a-p2) - 19.2 * var(--u)); --w: 170">
-      <p class="lab-text">The original <em>Israeli Movie Archive</em> website Is built for leisure, sorted by genres and holidays, but people come to archives to see history.</p>
+      <p class="lab-text">The original <em>Israeli Movie Archive</em> website is built for leisure, sorted by genres and holidays, but people come to archives to see history.</p>
     </div>
     <div class="lab-text-track archive-text" style="--top: var(--a-p2); --next: calc(var(--pile-out) - 19.91 * var(--u)); --w: 170">
-      <p class="lab-text">The homepage is a grid, one row per decade. <strong>The film stays central, with quiet white typography, like looking through a time traveler's lens</strong></p>
+      <p class="lab-text">The homepage is a grid, one row per decade. <strong>The film stays central, with quiet white typography, like looking through a time traveler's lens.</strong></p>
     </div>
 
     <!-- The black end of the page: the project details (Figma still has the cactus text here) -->
@@ -141,15 +170,15 @@ Website</p>
 
   <!-- The title (its shapes and organic letters) first, then the code that draws it -->
   <!-- Phones: the rotate prompt and the tap effects (first, so the other scripts can use them) -->
-  <script src="mobile.js?v=20261129b"></script>
-  <script src="phone.js?v=20261129p"></script>
+  <script src="mobile.js?v=20261130b"></script>
+  <script src="phone.js?v=20261130b"></script>
   <script src="pieces.js?v=20261111a"></script>
   <script src="archive-title.js?v=20261113e"></script>
-  <script src="lab.js?v=20261129u"></script>
+  <script src="lab.js?v=20261130b"></script>
   <script src="contact.js?v=20261128b"></script>
   <script src="fold-count.js?v=20261129e"></script>
-  <script src="youtube.js?v=20261129c"></script>
-  <script src="page-change.js?v=20261128c"></script>
+  <script src="youtube.js?v=20261130b"></script>
+  <script src="page-change.js?v=20261130b"></script>
   <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
   <script src="cursor.js?v=20261127b"></script>
   <script src="type-texts.js?v=20261129p"></script>

@@ -112,6 +112,37 @@
     }
   }
 
+  // ----- Fetching a page ahead of time -----
+  // A page that is likely to be opened next (the next and the previous project, from a project page) is
+  // fetched quietly once this page has loaded, with everything it needs before it can show (its styles,
+  // scripts and fonts' list): when it is opened, the browser has it all already and shows it at once. (Before,
+  // clicking the next project at the black end, nothing happened for a moment while it loaded.)
+  const fetched = new Set();
+  function prefetch(href) {
+    if (!href) return;
+    const url = new URL(href, location.href);
+    url.hash = "";
+    if (url.origin !== location.origin || fetched.has(url.href)) return;
+    fetched.add(url.href);
+    const get = (u) => {
+      const cross = new URL(u, url).origin !== location.origin;
+      return fetch(u, cross ? { mode: "no-cors", credentials: "include" } : { credentials: "same-origin" }).catch(() => null);
+    };
+    get(url.href).then((answer) => answer && answer.ok ? answer.text() : null).then((html) => {
+      if (!html) return;
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const needs = [...doc.querySelectorAll('link[rel="stylesheet"][href], script[src]')]
+        .map((el) => new URL(el.getAttribute("href") || el.getAttribute("src"), url).href);
+      needs.forEach((u) => { if (!fetched.has(u)) { fetched.add(u); get(u); } });
+    }).catch(() => {});
+  }
+  window.pageChange.prefetch = prefetch;
+  if (PAGE === "project") {
+    const ahead = () => document.querySelectorAll(".project-arrow").forEach((arrow) => prefetch(arrow.href));
+    const idle = window.requestIdleCallback || ((todo) => setTimeout(todo, 1500));
+    if (document.readyState === "complete") idle(ahead); else window.addEventListener("load", () => idle(ahead));
+  }
+
   // Clicking a link in the bar: everything on the screen slides out first, then the page opens
   // (outFirst false: the page opens at once, with no sliding out first; the new page still slides in)
   function slideOutTo(link, page, always = false, outFirst = true) {
@@ -120,8 +151,11 @@
       // (on a phone the first tap only shows the link's name: mobile.js stops that tap)
       if (event.defaultPrevented || REDUCED) return;
       event.preventDefault();
-      // the right arrow on the black end of a project page: the next project opens under the same black
-      if (link.classList.contains("project-arrow-next") && atBlackEnd()) { nextFromEnd(link.href); return; }
+      if (window.pageChange.leaving) return;   // (already on its way: a second click changes nothing)
+      // the right arrow on the black end of a project page: the next project opens under the same black (also
+      // when the black end has only come part of the way up: it comes the rest of the way first, nextFromEnd.
+      // Before, that took the other way, and the next page came in white, with its things sliding in)
+      if (link.classList.contains("project-arrow-next") && blackEndShowing()) { nextFromEnd(link.href); return; }
       if (!outFirst) {
         try { sessionStorage.setItem(KEY, JSON.stringify({ page, at: Date.now() })); } catch (e) {}
         window.location.href = link.href;
@@ -136,18 +170,24 @@
       if (window.squareCursor) window.squareCursor.organic(false);
       // going home: the bar at the top slides out too (the home page types it back in, home.js / phone.js)
       const NAV = ".site-nav-item, .phone-name";
-      const things = [...document.querySelectorAll(THINGS[PAGE] + (page === "home" ? ", " + NAV : ""))].filter(onScreen);
+      const things = [...document.querySelectorAll(THINGS[PAGE] + (page === "home" || page === "intro" ? ", " + NAV : ""))].filter(onScreen);
+      window.pageChange.leaving = true;
       things.forEach((el) => slide(el, [0, 0], wayOut(el), delayOf(el)));
       try { sessionStorage.setItem(KEY, JSON.stringify({ page, at: Date.now() })); } catch (e) {}
+      prefetch(link.href);   // (the page is fetched while things slide out, so it opens at once)
       setTimeout(() => { window.location.href = link.href; }, SLIDE + SPREAD + 50);
     });
   }
   slideOutTo(document.querySelector(".site-nav-home"), "home");
-  slideOutTo(document.querySelector(".site-nav-name"), "home");
+  // "ELANA GERTEL": everything on the screen slides out (on the home page too), then the home page opens with
+  // its opening (the intro: the shapes puzzle into the name). "intro" tells the home page it is not one that
+  // slides in (it was "home" before, and the home page then kept its shapes hidden for 3 seconds while the
+  // opening played: it seemed stuck).
+  slideOutTo(document.querySelector(".site-nav-name"), "intro", true);
   slideOutTo(document.querySelector(".site-nav-about"), "about");
   // phones held upright: the links in the menu and the name at the top left (phone.js)
   slideOutTo(document.querySelector(".phone-menu-home"), "home");
-  slideOutTo(document.querySelector(".phone-name"), "home");
+  slideOutTo(document.querySelector(".phone-name"), "intro", true);
   // (About Me on the phone: no sliding out, the About page just slides in)
   slideOutTo(document.querySelector(".phone-menu-about"), "about", false, false);
   // the arrows on a project page: to the previous / next project (they slide out the same way)
@@ -162,6 +202,26 @@
   const UP_TIME = 700;   // ms it takes to slide up
   const HANDOVER_KEY = "endTitle";   // the white title on the black, handed over to the next page
   function nextFromEnd(href) {
+    if (nextFromEnd.going) return;
+    // The black end must fill the screen first: if it has only come part of the way up, the page scrolls on to
+    // its end at once (quickly, in one smooth move), and the next project opens right after
+    const end = document.querySelector(".lab-footer");
+    const left = end ? end.getBoundingClientRect().top : 0;
+    const most = document.documentElement.scrollHeight - window.innerHeight;
+    if (!REDUCED && left > 1 && window.scrollY < most - 1) {
+      nextFromEnd.going = true;
+      prefetch(href);
+      const from = window.scrollY, time = Math.min(450, 180 + left * 0.4), start = performance.now();
+      const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+      (function step(now) {
+        const t = Math.min(1, (now - start) / time);
+        window.scrollTo(0, from + (most - from) * ease(t));
+        if (t < 1) requestAnimationFrame(step);
+        else requestAnimationFrame(() => { nextFromEnd.going = false; nextFromEnd(href); });
+      })(start);
+      return;
+    }
+    nextFromEnd.going = true;
     if (!REDUCED) {
       try {
         sessionStorage.setItem(END_KEY, String(Date.now()));
@@ -178,10 +238,10 @@
     window.location.href = href;
   }
   window.pageChange.nextFromEnd = nextFromEnd;
-  // Is the black end of a project page (with the next project's name) on most of the screen?
-  function atBlackEnd() {
+  // Has the black end of a project page (with the next project's name) come up onto the screen?
+  function blackEndShowing() {
     const end = document.querySelector(".lab-footer");
-    return !!end && end.getBoundingClientRect().top < window.innerHeight / 2;
+    return !!end && end.getBoundingClientRect().top < window.innerHeight - 1;
   }
 
   function cameFromEnd() {

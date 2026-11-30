@@ -224,28 +224,30 @@ shapes.forEach((s) => {
 //   - "profile 3" (270 × 283, Figma "Desktop - 6"): above ELANA, its bottom 19 above the words (one grid gutter)
 //   - "Gemini_Generated_Image": under DESIGNER, exactly as wide as its last two letters "ER": its left edge at
 //     the start of the E (fromX, about units in the word), its right edge at the end of the R; its height keeps
-//     the photo's shape (314 × 413). Its top 19 below the words
+//     the photo's shape (314 × 413). Its top 19 below the words. Its right edge always stays on the end of the
+//     word DESIGNER (alignEnd): on a short screen it is drawn smaller from that corner, and on the phone it
+//     lies under the end of the word.
 // Their numbers are Desktop 5 pixels (the words' top at y 450), turned into about units like the words
 // (61.76 per cell there, 67.93 here).
 const PHOTO_SCALE = 67.93 / 61.76;
 const DESIGNER = ABOUT_WORDS.findIndex((w) => w.text === "DESIGNER");
 const PHOTOS = [
   { src: "images/about-profile.webp", alt: "Elana Gertel", crop: "50% 63%", word: 1, dx: 1, top: 148, w: 270, h: 283 },
-  { src: "images/about-designer.webp", alt: "Elana drawing in a sketchbook among colour swatches", crop: "50% 4%", word: DESIGNER, fromX: 783.2, top: 592, w: 314, h: 413 },
+  { src: "images/about-designer.webp", alt: "Elana drawing in a sketchbook among colour swatches", crop: "50% 4%", word: DESIGNER, fromX: 783.2, top: 592, w: 314, h: 413, alignEnd: true },
 ].map((p) => {
   // a photo that spans the end of its word (from fromX to the word's end): its width in about units, and
   // its height keeping the photo's shape
   const spanW = p.fromX !== undefined ? ABOUT_WORDS[p.word].width - p.fromX : null;
   // Phones held upright (Figma "iPhone 16 - 8"): both under the words, 75 below them (their tops level with
   // the paragraph's top): the profile under ELANA, exactly as wide as ELANA (its height keeping Figma's
-  // 295 × 308); the other (244 × 320) in the middle under DESIGNER
+  // 295 × 308); the other (244 × 320) under DESIGNER, its right edge on the end of the word
   let phone = null;
   if (ON_PHONE && p.word === 1) {
     const wordW = ABOUT_WORDS[1].width;
     phone = { w: wordW, h: wordW * 308 / 295, dx: 0 };
   } else if (ON_PHONE) {
     const photoW = 244 * PHONE_SCALE;
-    phone = { w: photoW, h: 320 * PHONE_SCALE, dx: (ABOUT_WORDS[p.word].width - photoW) / 2 };
+    phone = { w: photoW, h: 320 * PHONE_SCALE, dx: ABOUT_WORDS[p.word].width - photoW };
   }
   const w = phone ? phone.w : spanW !== null ? spanW : p.w * PHOTO_SCALE;
   const h = phone ? phone.h : spanW !== null ? spanW * p.h / p.w : p.h * PHOTO_SCALE;
@@ -262,8 +264,9 @@ const PHOTOS = [
   const above = !ON_PHONE && ownY < WORD_Y;   // the photo above the words (or under them)
   // (on a phone: 75 under the words; above the words: its bottom stays where it was)
   const y = ON_PHONE ? WORD_Y + 2 * WORD_MID + 75 * PHONE_SCALE : above ? ownY + ownH - h : ownY;
-  // a photo that does not fit on a short screen is drawn smaller, keeping the corner next to the words
-  el.style.transformOrigin = above ? "left bottom" : "left top";
+  // a photo that does not fit on a short screen is drawn smaller, keeping the corner next to the words (and,
+  // for the one lined up with the end of its word, the corner at that end)
+  el.style.transformOrigin = (p.alignEnd ? "right " : "left ") + (above ? "bottom" : "top");
   const x = WORD_STRIP_X[p.word] + (ON_PHONE ? phone.dx : spanW !== null ? p.fromX : p.dx * PHOTO_SCALE);
   return { el, x, y, h, above };
 });
