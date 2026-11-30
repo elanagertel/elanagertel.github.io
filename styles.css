@@ -1761,6 +1761,7 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
 .is-phone-portrait .lab-media.lab-youtube {
   position: relative;
   top: auto;   /* (the big version's sticking place would push it down) */
+  clip-path: inset(0);   /* (cut exactly at its edges in Safari too: no edge of the player, no dark line) */
 }
 
 /* Sense's first video on the phone: the phone in it, its corners rounded like the phone's (40 of its 257 ×
@@ -3537,8 +3538,9 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
 /* Opening the next project from the black end: the new page starts under the same black, with its name
    in white and "Next Project"; then the black slides up and away (page-change.js) */
 /* Arriving from another page (the script at the top of each page): the things that will slide in stay
-   hidden until page-change.js has put them outside the screen (big screens; phones lay out on their own) */
-html.is-arriving:not(.is-phone-portrait) :is(.flow-piece, .flow-photo, .flow-name, .flow-year, .lab-piece, .lab > .project-arrow, .lab > .fold-count, .lab-intro, .lab-media, .lab-text, .lab-info, .lab-footer-text, .about-piece, .about-photo, .about-text, .about-bio) {
+   hidden until page-change.js has put them outside the screen. (Phones too: there they used to show in
+   their places for a moment while the page was still loading, and then jump out and slide in: a blink) */
+html.is-arriving :is(.flow-piece, .flow-photo, .flow-name, .flow-year, .lab-piece, .lab > .project-arrow, .lab > .fold-count, .lab-intro, .lab-media, .lab-text, .lab-info, .lab-footer-text, .about-piece, .about-photo, .about-text, .about-bio) {
   visibility: hidden;
 }
 /* Arriving from the black end of a project: all black until the black layer below is on the page */
@@ -3701,6 +3703,48 @@ html:has(.project-arrive) .phone-menu-button {
 .is-done .phone-piece {
   transition: transform 550ms cubic-bezier(0.65, 0, 0.35, 1);
 }
+
+/* Going to a project: its arrows and its numbers slide in from the sides while the title is built (phone.js),
+   to where the project page has them (.project-arrow and .fold-count on the phone, above): white, on
+   "exclusion", so dark on the page, like there */
+.phone-arrows-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 51;
+  pointer-events: none;
+  mix-blend-mode: exclusion;
+}
+
+.preview-arrow {
+  position: absolute;
+  top: calc(50svh + 20 * var(--p));
+  width: calc(20.28 * var(--p));
+}
+
+.preview-arrow img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: brightness(0) invert(1);
+}
+
+.preview-arrow-prev { left: var(--phone-margin); scale: -1 1; }
+.preview-arrow-next { right: var(--phone-margin); }
+
+.preview-count {
+  position: absolute;
+  top: calc(50svh + 65 * var(--p));
+  margin: 0;
+  font-family: var(--font-nav);
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.24;
+  white-space: pre;
+  color: var(--color-nav-blend);
+}
+
+.preview-count-now { left: 17px; }
+.preview-count-total { right: var(--phone-margin); }
 
 /* Going to a project: the title's pieces are built in a layer over the screen, where the project page
    draws its title (phone.js) */

@@ -55,15 +55,41 @@
   }
   const ooze = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
 
-  // The outline: each point between the square's edge and the blob's edge (t: 0 = square, 1 = blob),
-  // the blob stretched along the way it moves
+  // On the project pages the cursor at rest is not the square but the project pages' arrow (the triangle
+  // of the arrows to the other projects, as big as they are: 21.92 × 43.84 of 1440), turned to point down,
+  // the way the page goes. It oozes into the blob over a letter and back into the arrow, like the square.
+  const ARROW = document.body.classList.contains("lab-page");
+  const arrowSize = () => 43.84 * window.innerWidth / 1440;   // (its wide side, at the top; half as tall)
+  // how far the resting shape's edge is from its middle, in the direction `a`
+  function restEdge(a) {
+    if (!ARROW) { const h = half(); return h / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); }
+    const w = arrowSize() / 2, h = arrowSize() / 4;   // (half its width, half its height)
+    const corners = [[-w, -h], [w, -h], [0, h]];
+    const dx = Math.cos(a), dy = Math.sin(a);
+    let nearest = Infinity;
+    corners.forEach(([x1, y1], k) => {   // (where the line from the middle crosses each side)
+      const [x2, y2] = corners[(k + 1) % 3], ex = x2 - x1, ey = y2 - y1;
+      const den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-9) return;
+      const along = (x1 * ey - y1 * ex) / den, at = (x1 * dy - y1 * dx) / den;
+      if (along > 0 && at >= 0 && at <= 1) nearest = Math.min(nearest, along);
+    });
+    return nearest;
+  }
+
+  // The outline: each point between the resting shape's edge and the blob's edge (t: 0 = the square, or
+  // the arrow; 1 = blob), the blob stretched along the way it moves
   function outline(t, time, stretch, along) {
     const h = half(), c = BOX / 2, e = ooze(t);
+    if (e === 0 && ARROW) {   // exactly the arrow, pointing down
+      const w = arrowSize() / 2, ah = arrowSize() / 4;
+      return `M${c - w} ${c - ah}H${c + w}L${c} ${c + ah}Z`;
+    }
     if (e === 0) return `M${c - h} ${c - h}H${c + h}V${c + h}H${c - h}Z`;   // exactly the square
     const points = [];
     for (let i = 0; i < POINTS; i++) {
       const a = (i / POINTS) * Math.PI * 2 + Math.PI / 4;   // (a point on each corner of the square)
-      const square = h / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
+      const square = restEdge(a);
       const blob = h * 1.05 * blobRadius(a, time);
       const r = square + (blob - square) * e;
       // stretch: longer along the movement, a little thinner across it (only as a blob)

@@ -280,7 +280,9 @@
       track.appendChild(copyRail);
       copies.push({ track, rail, copyRail, copy });
     }));
-    const bigOnes = parts.map((part) => part.el).filter((el) => el.matches(".lab-track"));
+    // (not the videos cut out of their background, Mahshuf's bottle and package: most of their box is empty,
+    // and the "exclusion" there showed the box's shape as a rectangle on the small picture)
+    const bigOnes = parts.map((part) => part.el).filter((el) => el.matches(".lab-track") && !el.querySelector("[data-cut-out]"));
     let blendFrame = 0;
     // (On a phone the page scrolls a frame or two ahead of what a script can see. So the edge of a big picture
     // that is moving away is taken a little further on than it was measured, by twice its last move: the
@@ -385,7 +387,9 @@
         turn.forEach((track) => {
           // (at least as tall as what lies on it: a paragraph's rail may end before the room the paragraph
           // keeps, when the next picture reaches above its own box into it)
-          const own = picture ? (track.querySelector(".lab-text") || track).offsetHeight : track.offsetHeight;
+          // (a row of small pictures: each rail ends at the same place, so the three leave together, the last
+          // one too, though it came a while after the others)
+          const own = (track.querySelector(".lab-text, .phone-side-item") || track).offsetHeight;
           track.querySelectorAll(".phone-side-rail, .phone-text-rail").forEach((rail) => {
             rail.style.height = `${Math.max(own, letGo - track.offsetTop)}px`;
           });
@@ -418,11 +422,16 @@
       const H = lab.querySelector(".lab-first-track").offsetHeight || window.innerHeight;   // (the screen: 100svh)
       const lastMedia = media[media.length - 1];
       const settled = natural(lastMedia) - (parseFloat(lastMedia.style.top) || 0);   // (when it has stuck)
-      // (and the last paragraph or row of small pictures has been up a while: it leaves a little before)
-      const lastTurn = turns.length ? turns[turns.length - 1][0] : null;
-      const lastTurnTop = lastTurn ? natural(lastTurn) : 0;
-      const letGo = Math.max(settled + 0.5 * H, lastTurnTop + 0.2 * H);
-      window.phoneEnd = { letGo, sidesOut: letGo + 0.6 * H - 20 * (window.innerWidth / 393) };
+      // (and the last paragraph, or the last small picture of the last row, has stuck at the bottom for half a
+      // screen of scrolling, and then gone out at the top: the last paragraph or row of small pictures leaves
+      // first, all the way out, and only then does the pile let go)
+      const lastTurn = turns.length ? turns[turns.length - 1] : null;
+      const lastOne = lastTurn ? lastTurn[lastTurn.length - 1] : null;
+      const lastThing = lastOne && (lastOne.querySelector(".lab-text, .phone-side-item") || lastOne);
+      const lastBottom = lastOne ? natural(lastOne) + lastThing.offsetHeight : 0;   // (when it has come in whole)
+      const letGo = Math.max(settled + 0.5 * H, lastBottom + 0.6 * H);
+      // sidesOut: where the last ones' rails end (they are out of the screen once the page has scrolled there)
+      window.phoneEnd = { letGo, sidesOut: letGo - 0.1 * H };
       // the black end: once the whole pile has scrolled off the screen (its lowest picture's bottom has gone
       // out at the top) and the project's own title has shown on its own for a moment, its top comes in at
       // the bottom of the screen
@@ -1008,6 +1017,62 @@
     "mahshuf.html": "mahshuf-title.js",
     "how-to-be-pretty.html": "pretty-title.js",
   };
+  const PROJECT_COUNT = 8;   // (all the projects, like the counter on the project pages: fold-count.js)
+
+  // ----- Which shape a piece is -----
+  // The home letters and the titles are made of the same shapes (images/flow-piece-NN.svg, pieces.js). A
+  // piece's shape is found by trying 8 × 8 points spread over its box: which of them are inside it. The
+  // shape whose points match best (and which is as wide for its height) is the one. Shapes that look the
+  // same (two files of one shape) count as one kind.
+  const SAMPLES = 8;
+  function pointsInside(path) {
+    const box = path.getBBox(), point = path.ownerSVGElement.createSVGPoint();
+    let inside = "";
+    for (let j = 0; j < SAMPLES; j++) for (let i = 0; i < SAMPLES; i++) {
+      point.x = box.x + (i + 0.5) / SAMPLES * box.width;
+      point.y = box.y + (j + 0.5) / SAMPLES * box.height;
+      inside += path.isPointInFill(point) ? "1" : "0";
+    }
+    return { inside, ratio: box.width / box.height };
+  }
+  let shapeList = null;
+  function shapes() {   // (each shape's points, worked out once)
+    if (shapeList) return shapeList;
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;overflow:hidden";
+    document.body.appendChild(svg);
+    shapeList = Object.keys(PIECE_SHAPES).map((file) => {
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", PIECE_SHAPES[file].outlines.join(" "));
+      svg.appendChild(path);
+      return { number: file.match(/(\d+)\.svg$/)[1], ...pointsInside(path) };
+    });
+    svg.remove();
+    return shapeList;
+  }
+  const differ = (a, b) => [...a.inside].reduce((n, c, k) => n + (c !== b.inside[k] ? 1 : 0), 0);
+  const sameSide = (a, b) => Math.abs(Math.log(a.ratio / b.ratio)) < 0.25;
+  function shapeNumberOf(path) {
+    const own = pointsInside(path);
+    let best = null, fewest = Infinity;
+    shapes().forEach((shape) => {
+      if (!sameSide(own, shape)) return;
+      const n = differ(own, shape);
+      if (n < fewest) { fewest = n; best = shape.number; }
+    });
+    return best;
+  }
+  const kinds = {};
+  function shapeKind(number) {   // (the first shape that looks just like it)
+    if (!number) return null;
+    if (!(number in kinds)) {
+      const list = shapes(), me = list.find((shape) => shape.number === number);
+      const twin = me && list.find((shape) => sameSide(me, shape) && differ(me, shape) <= 1);
+      kinds[number] = twin ? twin.number : number;
+    }
+    return kinds[number];
+  }
   // (each title is read once and kept; all of them are read as soon as the gallery is ready, so a tap on a
   // picture answers at once, also on a slow connection. The pieces' outlines come from pieces.js.)
   const titles = {};
@@ -1067,18 +1132,28 @@
       mine.forEach((src) => { src.mid = [mx, my]; sources.push(src); });
     });
     planSpread();
-    const order = targets.map((t, i) => i).sort(() => Math.random() - 0.5);
+    // Each place in the title is taken by a piece of the very same shape (the home letters and the titles are
+    // made of the same shapes), so it keeps its shape the whole way and fits its place exactly. The pairs are
+    // made nearest first (the shortest ways first, so the pieces' ways cross as little as they can); a place
+    // that no piece on the screen has the shape for gets one from outside the screen.
+    sources.forEach((src) => { src.shape = shapeKind(shapeNumberOf(shapeIn(src.piece))); });
+    const pairs = [];
+    targets.forEach((t, i) => {
+      const kind = shapeKind(title.pieces[i][0]), tx = t.x + t.w / 2, ty = t.y + t.h / 2;
+      sources.forEach((src) => { if (src.shape === kind) pairs.push([Math.hypot(src.x - tx, src.y - ty), i, src]); });
+    });
+    pairs.sort((a, b) => a[0] - b[0]);
     const from = [], fromScale = [];
-    order.forEach((i) => {
-      const t = targets[i], tx = t.x + t.w / 2, ty = t.y + t.h / 2;
-      let best = null, bestD = Infinity;
-      sources.forEach((src) => {
-        if (src.used) return;
-        const d = Math.hypot(src.x - tx, src.y - ty);
-        if (d < bestD) { bestD = d; best = src; }
-      });
-      if (best) { best.used = true; from[i] = [best.x, best.y]; fromScale[i] = best; }
-      else from[i] = [tx < W / 2 ? -60 : W + 60, ty];   // (more pieces than there are: from the side)
+    pairs.forEach(([, i, src]) => {
+      if (fromScale[i] || src.used) return;
+      src.used = true;
+      from[i] = [src.x, src.y];
+      fromScale[i] = src;
+    });
+    targets.forEach((t, i) => {
+      if (fromScale[i]) return;
+      const tx = t.x + t.w / 2, ty = t.y + t.h / 2;
+      from[i] = [tx < W / 2 ? -60 : W + 60, ty];   // (no piece of its shape on the screen: from the side)
     });
 
     // The spread is like the big version when the mouse is on a picture: every piece of the letters on the
@@ -1158,33 +1233,39 @@
         end = Math.max(end, total);
         return;
       }
-      // A letter's piece goes the whole way in its own shape (a copy of it, over the screen): the spread,
-      // then across, then up or down into its place, slowly shrinking to the title's size the whole way; only once it
-      // is there does it turn into the title's piece, in the same spot (so nothing jumps on the way)
-      const own = shapeIn(src.piece), frame = own.getBBox();
-      const copy = document.createElementNS(SVG_NS, "svg");
-      // (is-from-home: it starts in the home letters' black and takes the title's colour on the way, styles.css)
-      copy.setAttribute("class", "phone-title-piece is-from-home");
-      copy.setAttribute("viewBox", `${frame.x} ${frame.y} ${frame.width} ${frame.height}`);
-      copy.setAttribute("preserveAspectRatio", "none");
-      const path = own.cloneNode(true);
-      path.removeAttribute("transform");   // (the G's small square: its box is measured without its shift)
-      copy.appendChild(path);
-      Object.assign(copy.style, { left: src.x - src.w / 2 + "px", top: src.y - src.h / 2 + "px", width: src.w + "px", height: src.h + "px" });
-      layer.appendChild(copy);
+      // A letter's piece is the title's piece itself (the same shape): it starts exactly over the letter's
+      // piece (as big as it, in the letters' black), then the spread, then across, then up or down into its
+      // place, slowly taking the title's size and colour the whole way (nothing changes when it arrives)
       src.piece.style.visibility = "hidden";
-      svg.style.visibility = "hidden";
-      const size = Math.min(t.w / src.w, t.h / src.h);   // (its size in the title)
-      const step = ([x, y], offset, k = 1) => ({ transform: `translate(${x - src.x}px, ${y - src.y}px) scale(${k})`, offset, easing: EASE });
-      copy.animate([
-        step([src.x, src.y], 0),
-        step([sx, sy], at(SPREAD_TIME)),                                   // the spread
-        step([sx, sy], at(BUILD_AT + delay)),                              // (it sets off on its beat)
-        step([cx, sy], at(BUILD_AT + delay + SLIDE), (1 + size) / 2),      // across (half way to its size)
-        step([cx, cy], 1, size),                                           // up or down, into the title
-      ], { duration: total, fill: "forwards" });
-      setTimeout(() => { svg.style.visibility = ""; copy.remove(); }, total);
+      svg.classList.add("is-from-home");   // (black at first, the title's colour on the way: styles.css)
+      const big = (src.w / t.w + src.h / t.h) / 2;   // (its size on the home page, in the title's size)
+      const step = ([x, y], offset, k = 1) => ({ transform: `translate(${x - cx}px, ${y - cy}px) scale(${k})`, offset, easing: EASE });
+      svg.animate([
+        step([src.x, src.y], 0, big),
+        step([sx, sy], at(SPREAD_TIME), big),                              // the spread
+        step([sx, sy], at(BUILD_AT + delay), big),                         // (it sets off on its beat)
+        step([cx, sy], at(BUILD_AT + delay + SLIDE), (1 + big) / 2),       // across (half way to its size)
+        step([cx, cy], 1),                                                 // up or down, into the title
+      ], { duration: total, fill: "backwards" });
       end = Math.max(end, total);
+    });
+
+    // The project page's arrows and its numbers ("1  /" and "/  08") slide in from the sides while the title
+    // is built, and land with it, exactly where the project page has them (styles.css: .phone-arrows-preview)
+    const extras = document.createElement("div");
+    extras.className = "phone-arrows-preview";
+    extras.setAttribute("aria-hidden", "true");
+    extras.innerHTML = `
+      <span class="preview-arrow preview-arrow-prev"><img src="images/project-arrow.svg?v=2" alt=""></span>
+      <span class="preview-arrow preview-arrow-next"><img src="images/project-arrow.svg?v=2" alt=""></span>
+      <p class="preview-count preview-count-now">${entry.pr.number}  /</p>
+      <p class="preview-count preview-count-total">/  ${String(PROJECT_COUNT).padStart(2, "0")}</p>`;
+    document.body.appendChild(extras);
+    [...extras.children].forEach((el) => {
+      const box = el.getBoundingClientRect();
+      const out = box.left + box.width / 2 < W / 2 ? -(box.right + 20) : W - box.left + 20;
+      el.animate([{ translate: `${out}px 0` }, { translate: "0 0" }],
+        { duration: SLIDE, delay: Math.max(0, end - SLIDE), easing: EASE, fill: "backwards" });
     });
 
     // the pieces that are not needed spread too, then leave through the nearest side

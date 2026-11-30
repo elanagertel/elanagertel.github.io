@@ -727,8 +727,13 @@ function slideNavIn() {
       const el = document.querySelector(sel);
       if (!el) return;
       el.classList.add("is-in");
-      // the words of the top bar type themselves out as they slide in (contact.js)
-      if (window.typeNavIn) window.typeNavIn(el);
+      // the words of the top bar type themselves out as they slide in (contact.js), and go on typing a
+      // moment after they have landed, so the typing is seen ("Home  /" is short: it was typed while it was
+      // still above the screen, and seemed only to slide in)
+      const ghost = el.querySelector(".site-nav-ghost");
+      const typing = ghost ? ghost.textContent.length * 80 : 0;   // (80 ms a letter, contact.js)
+      const wait = Math.max(0, BEAT + 400 - typing);
+      if (window.typeNavIn) setTimeout(() => window.typeNavIn(el), wait);
     }), START_PAUSE + STEP_STARTS[1] + k * BEAT);
   });
 }
