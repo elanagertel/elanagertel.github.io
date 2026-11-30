@@ -25,6 +25,17 @@
     });
   };
 
+  // ----- 0a. The colour of the browser's own bars (on a phone: around the page; in some browsers the tab bar) -----
+  // The page's light colour (theme-color in each page), but black while the black end of a project fills the
+  // screen or the next project opens under it, and dark while the phone's menu is open: so the bars always
+  // match what is under them (a light bar over the black end looked like a white band, and flashed as the
+  // next project opened)
+  const LIGHT = "#f8f9f4";
+  window.setBarColour = (colour) => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && meta.getAttribute("content") !== (colour || LIGHT)) meta.setAttribute("content", colour || LIGHT);
+  };
+
   // ----- 0b. Coming back with the browser's Back button (or a swipe back on a phone) -----
   // A browser can bring a page back exactly as it was left, without loading it again: with everything slid
   // out of the screen, or with a project's title built over the home page, and nothing can be pressed.

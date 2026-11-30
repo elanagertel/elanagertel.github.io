@@ -140,6 +140,8 @@
     open = value;
     button.setAttribute("aria-expanded", String(open));
     document.documentElement.classList.toggle("phone-menu-open", open);
+    if (window.setBarColour) window.setBarColour(open ? "#07060b" : (document.querySelector(".lab-footer") &&
+      document.querySelector(".lab-footer").getBoundingClientRect().top <= 0 ? "#000000" : null));
     if (open) {
       menu.hidden = false;
       // the texts type themselves out once the dark layer has slid in, one group after the other

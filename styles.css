@@ -1893,6 +1893,7 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
 }
 
 .lab-text {
+  text-wrap: pretty;   /* (the browser keeps a paragraph's last line from being a single lonely word) */
   position: sticky;
   bottom: calc(19.91 * var(--u));   /* the same distance from the bottom as it used to have from the top */
   width: calc(var(--w) * var(--u));
@@ -3348,6 +3349,7 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
 }
 
 .is-phone-portrait .lab .lab-text-track .lab-text {
+  text-wrap: pretty;   /* (the browser keeps a paragraph's last line from being a single lonely word) */
   position: sticky;
   bottom: calc(20 * var(--p));   /* (the paragraphs and the small pictures each keep to themselves) */
   width: auto;
@@ -3779,4 +3781,22 @@ html:has(.project-arrive) .phone-menu-button {
   top: auto;
   bottom: 32px;
   font-size: 16px;
+}
+
+/* ===================================================================
+   Using the site with the keyboard (Tab): the link or button you are on shows a thin outline round it, in
+   the colour of its text (the mouse and fingers never show it)
+   =================================================================== */
+.site-nav-item:focus-visible,
+.phone-name:focus-visible,
+.phone-menu-item:focus-visible,
+.phone-flow-photo:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.project-arrow:focus-visible,
+.phone-menu-button:focus-visible {
+  outline: 2px solid #8a8a8a;   /* (mid grey: it shows on the white page and on the black end) */
+  outline-offset: 4px;
 }

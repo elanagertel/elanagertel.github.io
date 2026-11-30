@@ -244,6 +244,20 @@
     return !!end && end.getBoundingClientRect().top < window.innerHeight - 1;
   }
 
+  // The browser's bars: black while the black end covers the top of the screen (or the black of an arriving
+  // page still lies over everything), light otherwise (mobile.js)
+  function barColour() {
+    if (!window.setBarColour) return;
+    const end = document.querySelector(".lab-footer");
+    const black = document.querySelector(".project-arrive:not(.project-arrive-early)");
+    const arriving = black && black.getAnimations().some((a) => a.playState === "running" && a.currentTime < UP_TIME * 0.85);
+    window.setBarColour(arriving || (end && end.getBoundingClientRect().top <= 0) ? "#000000" : null);
+  }
+  if (PAGE === "project") {
+    window.addEventListener("scroll", barColour, { passive: true });
+    window.addEventListener("load", barColour);
+  }
+
   function cameFromEnd() {
     try {
       const at = Number(sessionStorage.getItem(END_KEY) || 0);
@@ -313,7 +327,9 @@
       // and the title and the arrow stay where they are (where the black has gone, the page shows)
       black.animate([{ clipPath: "inset(0 0 0% 0)" }, { clipPath: "inset(0 0 100% 0)" }],
         { duration: UP_TIME, delay: UP_HOLD, easing: EASE, fill: "forwards" })
-        .finished.then(() => black.remove());
+        .finished.then(() => { black.remove(); barColour(); });
+      // (the browser's bars turn light as the black's edge passes the top of the screen)
+      setTimeout(barColour, UP_HOLD + UP_TIME * 0.85);
     }
     // (phones held upright lay the page out once it has loaded, phone.js: measure only after that)
     if (phone) window.addEventListener("DOMContentLoaded", () => requestAnimationFrame(() => requestAnimationFrame(dress)));
