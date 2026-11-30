@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Crimson+Text:ital,wght@0,400;1,400;1,600&display=block">
-  <link rel="stylesheet" href="styles.css?v=20261130l">
+  <link rel="stylesheet" href="styles.css?v=20261130m">
   <!-- Show the page only once everything is in place (the marker "page-ready" comes after the scripts),
        so going from page to page nothing shows for a moment in the wrong place (no blinking) -->
   <link rel="expect" href="#page-ready" blocking="render">
@@ -88,11 +88,22 @@
             if (handed.arrow) put(handed.arrow, "project-arrive-arrow");
             (handed.extras || []).forEach(function (p) { put(p, p.cls); });
             root.appendChild(layer);
+            // (the page before faded them out while Safari's bar came back: they fade in, page-change.js)
+            if (handed.faded) {
+              root.classList.add("arrive-faded");
+              window.arriveFadeAt = performance.now();
+              // (all of them as one group: faded one by one, the pieces' overlapping edges showed as thin lines)
+              var group = document.createElement("div");
+              group.style.cssText = "position:absolute;inset:0";
+              while (layer.firstChild) group.appendChild(layer.firstChild);
+              layer.appendChild(group);
+              if (group.animate) group.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease", fill: "backwards" });
+            }
           }
         }
         else if (slide && now - slide.at < 10000) root.classList.add("is-arriving");
       } catch (e) {}
-      setTimeout(function () { root.classList.remove("from-end", "is-arriving"); root.style.backgroundColor = ""; }, 3000);
+      setTimeout(function () { root.classList.remove("from-end", "is-arriving", "arrive-faded"); root.style.backgroundColor = ""; }, 3000);
     })();
   </script>
 </head>
@@ -141,7 +152,7 @@
   <script src="to-mea-moves.js?v=20261127d"></script>
   <script src="to-mahshuf-moves.js?v=20261127b"></script>
   <script src="to-pretty-moves.js?v=20261128b"></script>
-  <script src="page-change.js?v=20261130l"></script>
+  <script src="page-change.js?v=20261130m"></script>
   <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
   <script src="cursor.js?v=20261130c"></script>
   <script src="home.js?v=20261130d"></script>

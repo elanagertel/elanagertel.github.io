@@ -1066,6 +1066,21 @@ a.flow-photo:focus-visible {
   display: none;
 }
 
+/* Phones, opening the next project from the black end while Safari's bars are shrunk (page-change.js): the
+   white name, the arrows, the numbers and the name and menu at the top fade out first, so Safari's slide (its
+   full address bar coming back) moves only plain black; on the next page they fade back in */
+@keyframes end-fade-out {
+  to { opacity: 0; }
+}
+
+html.end-fading :is(.lab-footer-title, .lab > .project-arrow, .lab > .fold-count, .phone-name, .phone-menu-button) {
+  animation: end-fade-out 150ms ease forwards;
+}
+
+html.arrive-faded :is(.phone-name, .phone-menu-button) {
+  opacity: 0;
+}
+
 /* Leaving the black end for a white page (page-change.js): a copy of the black (with the white name on it)
    slides up and away; the black end itself, the white name and the page's black background are put away */
 /* (!important: it lies among the page's own parts, and the phone's rules for those would place it in the page) */

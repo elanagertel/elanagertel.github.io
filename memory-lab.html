@@ -31,7 +31,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,400;0,700;1,700&family=Comme:wght@400&family=Crimson+Text:ital,wght@0,400;1,400&display=block">
-  <link rel="stylesheet" href="styles.css?v=20261130l">
+  <link rel="stylesheet" href="styles.css?v=20261130m">
   <!-- Show the page only once the title is drawn (the marker "page-ready" comes after the scripts),
        so coming from the home page the title is simply there, without blinking -->
   <link rel="expect" href="#page-ready" blocking="render">
@@ -73,11 +73,22 @@
             if (handed.arrow) put(handed.arrow, "project-arrive-arrow");
             (handed.extras || []).forEach(function (p) { put(p, p.cls); });
             root.appendChild(layer);
+            // (the page before faded them out while Safari's bar came back: they fade in, page-change.js)
+            if (handed.faded) {
+              root.classList.add("arrive-faded");
+              window.arriveFadeAt = performance.now();
+              // (all of them as one group: faded one by one, the pieces' overlapping edges showed as thin lines)
+              var group = document.createElement("div");
+              group.style.cssText = "position:absolute;inset:0";
+              while (layer.firstChild) group.appendChild(layer.firstChild);
+              layer.appendChild(group);
+              if (group.animate) group.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease", fill: "backwards" });
+            }
           }
         }
         else if (slide && now - slide.at < 10000) root.classList.add("is-arriving");
       } catch (e) {}
-      setTimeout(function () { root.classList.remove("from-end", "is-arriving"); root.style.backgroundColor = ""; }, 3000);
+      setTimeout(function () { root.classList.remove("from-end", "is-arriving", "arrive-faded"); root.style.backgroundColor = ""; }, 3000);
     })();
   </script>
 </head>
@@ -208,7 +219,7 @@ InDesign</p>
   <script src="contact.js?v=20261128b"></script>
   <script src="fold-count.js?v=20261130j"></script>
   <script src="youtube.js?v=20261130c"></script>
-  <script src="page-change.js?v=20261130l"></script>
+  <script src="page-change.js?v=20261130m"></script>
   <!-- The cursor: a small square piece on "exclusion" (computers with a mouse) -->
   <script src="cursor.js?v=20261130c"></script>
   <script src="type-texts.js?v=20261129p"></script>

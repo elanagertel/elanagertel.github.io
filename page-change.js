@@ -306,6 +306,13 @@
       return;
     }
     nextFromEnd.going = true;
+    // Phones, with Safari's bars shrunk (scrolled down): opening the next page, Safari brings its full address
+    // bar back and slides the whole page down with it, and no page can stop that. So first the white name, the
+    // arrows, the numbers and the name and menu at the top fade out (FADE_OUT), and Safari's slide moves only
+    // plain black; on the next page they fade back in, in their places (fadeIn, below).
+    const phone = document.documentElement.classList.contains("is-phone-portrait");
+    const small = window.phoneScreen ? window.phoneScreen()[1] : window.innerHeight;
+    const faded = !REDUCED && phone && window.innerHeight - small > 1;
     if (!REDUCED) {
       try {
         sessionStorage.setItem(END_KEY, String(Date.now()));
@@ -320,10 +327,23 @@
         const arrow = document.querySelector(".project-arrow-next img");
         // (phones: the left arrow and the two numbers show on the black end too, fold-count.js)
         const extras = document.documentElement.classList.contains("is-phone-portrait") ? phoneExtras(shot) : [];
-        sessionStorage.setItem(HANDOVER_KEY, JSON.stringify({ pieces, arrow: arrow ? shot(arrow) : null, extras }));
+        sessionStorage.setItem(HANDOVER_KEY, JSON.stringify({ pieces, arrow: arrow ? shot(arrow) : null, extras, faded }));
       } catch (e) {}
     }
+    if (faded) {
+      document.documentElement.classList.add("end-fading");
+      setTimeout(() => { window.location.href = href; }, FADE_OUT + 30);
+      return;
+    }
     window.location.href = href;
+  }
+  const FADE_OUT = 150, FADE_IN = 300;   // ms
+  // (on the next page: fades an element in, carrying on from where the fade has got to since the page began:
+  // the black layer's copies are made more than once while the page gets ready, and must not start again)
+  function fadeIn(el) {
+    if (!document.documentElement.classList.contains("arrive-faded") || !el.animate) return;
+    const anim = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_IN, easing: "ease", fill: "backwards" });
+    anim.currentTime = Math.max(0, performance.now() - (window.arriveFadeAt || performance.now()));
   }
   window.pageChange.nextFromEnd = nextFromEnd;
   // Phones: the left arrow and the two numbers (as they are on the screen), drawn in white on the black, each
@@ -436,11 +456,24 @@
       }
     } catch (e) {}
     black.appendChild(handed);
+    fadeIn(handed);   // (all of them as one: faded one by one, the pieces' overlapping edges showed as thin lines)
+    // (the name and the menu button at the top: they were faded out on the page before, fade in here too)
+    if (document.documentElement.classList.contains("arrive-faded")) {
+      document.querySelectorAll(".phone-name, .phone-menu-button").forEach((el) => {
+        if (!el.animate) return;
+        const anim = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_IN, easing: "ease", fill: "both" });
+        anim.currentTime = Math.max(0, performance.now() - (window.arriveFadeAt || performance.now()));
+      });
+      setTimeout(() => document.documentElement.classList.remove("arrive-faded"), FADE_IN + 50);
+    }
 
     // on it: this project's name in white, exactly over the page's own title (drawn from its own shapes)
     const phone = document.documentElement.classList.contains("is-phone-portrait");
     function dress() {
       handed.remove();   // (this page's own copies take their place, in the same spots)
+      const own = document.createElement("div");   // (they are in one group, which fades in as one)
+      black.appendChild(own);
+      fadeIn(own);
       const pieces = [...document.querySelectorAll("#lab-first > .lab-piece:not(.lab-piece-white)")];
       const boxes = pieces.map((el) => el.getBoundingClientRect());
       if (boxes.length) {
@@ -449,7 +482,7 @@
           const b = boxes[i], copy = el.cloneNode(true);
           copy.setAttribute("class", "project-arrive-piece");
           copy.style.cssText = `left:${b.left + dx}px; top:${b.top + dy}px; width:${b.width}px; height:${b.height}px`;
-          black.appendChild(copy);
+          own.appendChild(copy);
         });
       }
       // the right arrow, white, where this page has it (it stayed on the black end before)
@@ -458,7 +491,7 @@
         const b = arrow.getBoundingClientRect(), copy = arrow.cloneNode(true);
         copy.className = "project-arrive-arrow";
         copy.style.cssText = `left:${b.left}px; top:${b.top}px; width:${b.width}px; height:${b.height}px`;
-        black.appendChild(copy);
+        own.appendChild(copy);
       }
       // (phones: the left arrow and the two numbers too, white, where this page has them)
       if (phone) {
@@ -467,7 +500,7 @@
           const b = prev.getBoundingClientRect(), copy = prev.cloneNode(true);
           copy.className = "project-arrive-arrow project-arrive-arrow-flip";
           copy.style.cssText = `left:${b.left}px; top:${b.top}px; width:${b.width}px; height:${b.height}px`;
-          black.appendChild(copy);
+          own.appendChild(copy);
         }
         document.querySelectorAll(".fold-count-now, .fold-count-total").forEach((el) => {
           const b = el.getBoundingClientRect(), holder = document.createElement("div");
@@ -475,7 +508,7 @@
           const copy = holder.firstElementChild;
           copy.className = "project-arrive-count";
           copy.style.cssText = `left:${b.left}px; top:${b.top}px; width:${b.width}px; height:${b.height}px`;
-          black.appendChild(copy);
+          own.appendChild(copy);
         });
       }
       // then the black slides up over the title: its edge rises from the bottom of the screen to the top,
