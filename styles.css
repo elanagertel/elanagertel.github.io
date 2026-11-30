@@ -86,6 +86,9 @@ body {
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* the soft white of the page behind everything too (past the page's edges, and what a phone's browser
+     shows around it), not the browser's own pure white */
+  background-color: var(--color-background);
 }
 
 body {
@@ -1016,7 +1019,9 @@ a.flow-photo:focus-visible {
   display: block;
   width: 100%;
   height: auto;
-  filter: brightness(0) invert(1);   /* pure white, on "exclusion" (below): dark on the page, white over the black end */
+  /* light grey (like the bar's words, --color-nav-blend), on "exclusion" (below): the soft black of the
+     titles on the page (#252525, it was nearly pure black), light over the black end */
+  filter: brightness(0) invert(0.875);
 }
 
 /* The arrows blend like the bar at the top: dark on the page, white over black. At the end only the right
@@ -1029,7 +1034,7 @@ a.flow-photo:focus-visible {
 /* (the copy of the right arrow on the black while the next project opens, page-change.js) */
 .project-arrive-arrow {
   position: absolute;
-  filter: brightness(0) invert(1);
+  filter: brightness(0) invert(0.875);   /* (the arrows' light grey over the black, like on the black end) */
 }
 
 /* (phones: the left arrow (mirrored, like on the page) and the two numbers are on that black too) */
@@ -1040,7 +1045,7 @@ a.flow-photo:focus-visible {
 .project-arrive-count {
   position: absolute;
   margin: 0;
-  color: #ffffff;
+  color: var(--color-nav-blend);   /* (as the numbers show over the black end) */
   white-space: pre;
 }
 
@@ -3112,8 +3117,8 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
 }
 
 .phone-piece path {
-  fill: #000000;   /* (Figma's letters are black) */
-  stroke: #000000;   /* a thin outline past the edge, so touching pieces look merged (no light line between them) */
+  fill: var(--color-shape);     /* the soft black of the big version's shapes (it was pure black) */
+  stroke: var(--color-shape);   /* a thin outline past the edge, so touching pieces look merged (no light line between them) */
   stroke-width: 1px;
   stroke-linejoin: miter;
   vector-effect: non-scaling-stroke;
@@ -3818,7 +3823,7 @@ html:has(.project-arrive) .phone-menu-button {
   display: block;
   width: 100%;
   height: auto;
-  filter: brightness(0) invert(1);
+  filter: brightness(0) invert(0.875);   /* (soft black on the page, like the project page's arrows) */
 }
 
 .preview-arrow-prev { left: var(--phone-margin); scale: -1 1; }
@@ -3869,7 +3874,7 @@ html:has(.project-arrive) .phone-menu-button {
 }
 
 @keyframes piece-to-title-colour {
-  from { fill: #000000; stroke: #000000; }
+  from { fill: var(--color-shape); stroke: var(--color-shape); }
   to   { fill: var(--color-shape); stroke: var(--color-shape); }
 }
 

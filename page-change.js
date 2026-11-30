@@ -183,6 +183,27 @@
     return { top };   // (where the black began on the screen)
   }
 
+  // ----- Phones: leaving through the open menu, the menu slides up and away -----
+  // (like the black end: a copy of the dark menu slides up and out through the top, while the menu itself is
+  // closed at once under it. Before, it closed back to the right edge, towards the corner)
+  function menuLeaves() {
+    const root = document.documentElement, menu = document.querySelector(".phone-menu"), button = document.querySelector(".phone-menu-button");
+    if (!menu || !button || !root.classList.contains("phone-menu-open")) return false;
+    const copy = menu.cloneNode(true);
+    copy.removeAttribute("id");
+    copy.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+    copy.setAttribute("aria-hidden", "true");
+    copy.style.transition = "none";
+    copy.style.clipPath = "none";
+    copy.style.pointerEvents = "none";
+    menu.after(copy);
+    menu.style.transition = "none";   // (the menu itself closes at once, under the copy)
+    button.click();
+    if (!REDUCED) copy.animate([{ translate: "0 0" }, { translate: `0 ${-(window.innerHeight + GAP)}px` }],
+      { duration: SLIDE, easing: EASE, fill: "forwards" });
+    return true;
+  }
+
   // Clicking a link in the bar: everything on the screen slides out first, then the page opens
   // (outFirst false: the page opens at once, with no sliding out first; the new page still slides in)
   function slideOutTo(link, page, always = false, outFirst = true) {
@@ -198,10 +219,12 @@
       if (link.classList.contains("project-arrow-next") && blackEndShowing()) { nextFromEnd(link.href); return; }
       if (!outFirst) {
         try { sessionStorage.setItem(KEY, JSON.stringify({ page, at: Date.now() })); } catch (e) {}
-        // (from the black end: the black slides up first; what lay hidden under it stays hidden)
+        // (from the black end: the black slides up first; what lay hidden under it stays hidden; and the open
+        // menu slides up and away)
+        const menuLeft = menuLeaves();
         const left = blackLeaves();
-        if (left) {
-          document.querySelectorAll(THINGS[PAGE]).forEach((el) => {
+        if (left || menuLeft) {
+          if (left) document.querySelectorAll(THINGS[PAGE]).forEach((el) => {
             if (!el.matches(".lab > .project-arrow, .lab > .fold-count") && !el.closest(".lab-footer, #lab-white") &&
               onScreen(el) && boxOf(el).top >= left.top - 1) el.style.visibility = "hidden";
           });
@@ -212,9 +235,8 @@
         window.location.href = link.href;
         return;
       }
-      // (phones: the menu closes, so the page shows while its things slide out)
-      const menuButton = document.querySelector(".phone-menu-button");
-      if (menuButton && document.documentElement.classList.contains("phone-menu-open")) menuButton.click();
+      // (phones: the open menu slides up and away, so the page shows while its things slide out)
+      menuLeaves();
       // letters that are organic (or soft) turn back into their pieces at once, so they slide out with the
       // rest (lab.js, about.js); the cursor is the square again
       if (window.resetOrganic) window.resetOrganic();
