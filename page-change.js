@@ -524,7 +524,9 @@
     const vv = window.visualViewport || {};
     const t = titleTop();
     const arrow = document.querySelector(".lab > .project-arrow-next");
-    return `${t.where} iH${window.innerHeight} svh${sized("100svh")} lvh${sized("100lvh")} vvH${Math.round(vv.height || 0)} vvTop${Math.round(vv.offsetTop || 0)} sY${Math.round(window.scrollY)} title${Math.round(t.top)} arrow${arrow ? Math.round(arrow.getBoundingClientRect().top) : "-"} scr${screen.height}${touch}`;
+    const info = window.endShiftInfo ? window.endShiftInfo() : null;
+    return `${t.where} iH${window.innerHeight} svh${sized("100svh")} lvh${sized("100lvh")} vvH${Math.round(vv.height || 0)} vvTop${Math.round(vv.offsetTop || 0)} sY${Math.round(window.scrollY)} title${Math.round(t.top)} arrow${arrow ? Math.round(arrow.getBoundingClientRect().top) : "-"} scr${screen.height}${touch}` +
+      (info ? ` shift${info.shift} rest${info.restTop === null ? "-" : Math.round(info.restTop)} now${info.nowTop === null ? "-" : Math.round(info.nowTop)}` : "");
   }
   function tick() {
     if (!document.body) return;
