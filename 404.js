@@ -1,88 +1,131 @@
-// ===== The 404 page: the shapes try to leave, but they cannot =====
-// The shapes of "404" puzzle out towards the edges of the screen (straight slides, like the shapes everywhere
-// on the site: first a little sideways, then straight to the edge). The left 4 heads for the left edge, the
-// right 4 for the right edge, and the 0 for the top and the bottom.
-// At the edge they get stuck: they cannot pass it. They back off and try again, twice, each time from closer,
-// and then they give up and puzzle back into "404". Then it starts again.
+// ===== The 404 page: the shapes dash about, but they cannot get out of the screen =====
+// "404" breaks apart and its shapes dash about in quick straight slides (across, up or down, like the shapes
+// everywhere on the site), most of them heading for an edge of the screen: the left 4 for the left edge, the
+// right 4 for the right edge, the 0 for the top and the bottom. But the edges push them away, like the mouse
+// pushes the big letters away on the home page (magnets that cannot touch): a shape that comes near an edge
+// stops short of it and is knocked back in one quick slide. They never run into one another. After a while
+// they puzzle back into "404", stay a moment, and off they go again.
 (function () {
   const pieces = [...document.querySelectorAll(".error-piece")];
   if (!pieces.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const SLIDE = 550;                                // ms for one straight slide (like the home page)
-  const BEAT = 110;                                 // ms: the shapes set off on a few beats, not all together
-  const HOLD = 1400;                                // ms "404" stays whole before the shapes try again
-  const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";    // slow start, soft stop (the site's slides)
-  const INTO_WALL = "cubic-bezier(0.55, 0, 1, 1)";  // faster and faster into the edge, stopped dead
-  const OFF_WALL = "cubic-bezier(0, 0, 0.3, 1)";    // a quick knock back off the edge
+  const SLIDE = 340;                                 // ms for one straight slide (quick, like the home page's)
+  const PUSH = 300;                                  // ms for the knock back off an edge (the home page's push)
+  const BEAT = 90;                                   // ms: pauses between slides are a few of these
+  const HOLD = 700;                                  // ms "404" stays whole
+  const OUT_TIME = 4200;                             // ms the shapes dash about before they come back
+  const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";     // slow start, soft stop (the site's slides)
+  const PUSHED = "cubic-bezier(0.22, 1, 0.36, 1)";   // quick start, soft stop (the home page's magnet push)
+  const FAR = 0.45;                                  // how near an edge a shape may come (in shapes)
 
-  let animations = [];
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  let run = 0;          // (a new run starts when the screen changes size; the old one stops)
+  let base = [];        // each shape's box in "404" (its place, unmoved)
+  let off = [];         // how far each shape is from its place now [x, y]
+  let busy = [];        // the box each shape takes up while it moves (where it is, and where it is going)
+  let size = 0;
 
-  function start() {
-    animations.forEach((a) => a.cancel());   // (measure the shapes in their places)
-    const W = window.innerWidth, H = window.innerHeight;
-    const boxes = pieces.map((p) => p.getBoundingClientRect());
-    const left = Math.min(...boxes.map((b) => b.left)), right = Math.max(...boxes.map((b) => b.right));
-    const third = (right - left) / 3;
-    const size = boxes[0].width;
+  const boxAt = (i, [x, y]) => ({ left: base[i].left + x, top: base[i].top + y, right: base[i].right + x, bottom: base[i].bottom + y });
+  const span = (a, b) => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) });
+  const hits = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  // (shapes that overlap in "404" itself, by design, are only kept apart where they are going)
+  let together = [];
+  const free = (i, box, end = box) => busy.every((other, j) => j === i || !other || !hits(together[i][j] ? end : box, other));
 
-    // each shape's way out: its edge, a little step sideways first, and the place where it gets stuck
-    const plans = boxes.map((b, i) => {
-      const middleX = b.left + b.width / 2, middleY = b.top + b.height / 2;
-      const part = Math.min(2, Math.floor((middleX - left) / third));   // 0: the left 4, 1: the 0, 2: the right 4
-      const sideways = (0.4 + Math.random() * 1.2) * size;                // the first step: 0.4 to 1.6 shapes
-      let step, stuck, back;
-      if (part === 0 || part === 2) {
-        // across to the left or right edge; the first step up or down (away from the middle of the 4)
-        const up = middleY < (Math.min(...boxes.map((x) => x.top)) + Math.max(...boxes.map((x) => x.bottom))) / 2;
-        const dy = (up ? -1 : 1) * sideways;
-        step = [0, dy];
-        stuck = part === 0 ? [-b.left, dy] : [W - b.right, dy];
-        back = part === 0 ? [1, 0] : [-1, 0];
-      } else {
-        // up or down to the top or bottom edge; the first step sideways (away from the middle of the 0)
-        const centre = (left + right) / 2;
-        const dx = (middleX < centre ? -1 : 1) * sideways;
-        const up = middleY < (Math.min(...boxes.map((x) => x.top)) + Math.max(...boxes.map((x) => x.bottom))) / 2;
-        step = [dx, 0];
-        stuck = up ? [dx, -b.top] : [dx, H - b.bottom];
-        back = up ? [0, 1] : [0, -1];
-      }
-      return { step, stuck, back, delay: BEAT * Math.floor(Math.random() * 4), index: i };
-    });
-
-    // the moves of one shape, in ms: [time, place, how it moves on from there]
-    function timeline({ step, stuck, back, delay }) {
-      const off = (px) => [stuck[0] + back[0] * px, stuck[1] + back[1] * px];   // backed off the edge by px
-      const keys = [];
-      let t = 0;
-      const at = (dt, place, easing) => { t += dt; keys.push([t, place, easing]); };
-      at(0, [0, 0], "linear");
-      at(HOLD + delay, [0, 0], EASE);        // whole, then off it goes: a step sideways...
-      at(SLIDE, step, INTO_WALL);            // ...and straight to the edge,
-      at(SLIDE, stuck, "linear");            // where it gets stuck
-      at(220, stuck, OFF_WALL);
-      at(240, off(0.6 * size), INTO_WALL);   // it backs off and tries again
-      at(190, stuck, "linear");              // stuck again
-      at(160, stuck, OFF_WALL);
-      at(180, off(0.25 * size), INTO_WALL);  // once more, from closer
-      at(140, stuck, "linear");              // and stuck
-      at(420, stuck, EASE);                  // it gives up and puzzles back into "404"
-      at(SLIDE, step, EASE);
-      at(SLIDE, [0, 0], "linear");
-      return keys;
-    }
-    const timelines = plans.map(timeline);
-    // all of them on one loop, so "404" is whole again before they set off again
-    const total = Math.max(...timelines.map((keys) => keys[keys.length - 1][0])) + 3 * BEAT;
-    animations = pieces.map((piece, i) => {
-      const keys = timelines[i].concat([[total, [0, 0], "linear"]]);
-      return piece.animate(keys.map(([time, [x, y], easing]) => ({
-        offset: time / total, easing, translate: `${x.toFixed(1)}px ${y.toFixed(1)}px`,
-      })), { duration: total, iterations: Infinity });
-    });
+  // one straight slide of shape i to `to`, in ms, with an easing
+  async function slide(i, to, ms, easing) {
+    const from = off[i];
+    busy[i] = span(boxAt(i, from), boxAt(i, to));
+    const anim = pieces[i].animate([{ translate: `${from[0]}px ${from[1]}px` }, { translate: `${to[0]}px ${to[1]}px` }],
+      { duration: ms, easing, fill: "forwards" });
+    await anim.finished.catch(() => {});
+    off[i] = to;
+    pieces[i].style.translate = `${to[0]}px ${to[1]}px`;
+    anim.cancel();
+    busy[i] = boxAt(i, to);
   }
 
-  start();
+  // which way shape i would most like to go: its edge (the left 4 left, the right 4 right, the 0 up or down)
+  function heading(i) {
+    const left = Math.min(...base.map((b) => b.left)), right = Math.max(...base.map((b) => b.right));
+    const top = Math.min(...base.map((b) => b.top)), bottom = Math.max(...base.map((b) => b.bottom));
+    const middleX = (base[i].left + base[i].right) / 2, middleY = (base[i].top + base[i].bottom) / 2;
+    const part = Math.min(2, Math.floor((middleX - left) / ((right - left) / 3)));
+    if (part === 0) return [-1, 0];
+    if (part === 2) return [1, 0];
+    return middleY < (top + bottom) / 2 ? [0, -1] : [0, 1];
+  }
+
+  // a shape dashing about until `until` (ms on the page's clock)
+  async function dash(i, until, me) {
+    const W = window.innerWidth, H = window.innerHeight, keep = FAR * size;
+    const ways = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const goal = heading(i);
+    await wait(BEAT * Math.floor(Math.random() * 4));
+    while (me === run && performance.now() < until) {
+      // mostly towards its edge, sometimes another way
+      const order = (Math.random() < 0.6 ? [goal] : []).concat(ways.sort(() => Math.random() - 0.5));
+      let moved = false;
+      for (const way of order) {
+        const length = (0.7 + Math.random() * 1.3) * size;
+        const now = boxAt(i, off[i]);
+        // room up to the edge that way (it keeps `keep` away from it)
+        const room = way[0] > 0 ? W - keep - now.right : way[0] < 0 ? now.left - keep
+          : way[1] > 0 ? H - keep - now.bottom : now.top - keep;
+        const go = Math.min(length, room);
+        const nearEdge = go < length;   // (it would come too near the edge: it stops short and is pushed back)
+        if (go > 0.15 * size) {
+          const to = [off[i][0] + way[0] * go, off[i][1] + way[1] * go];
+          if (!free(i, span(now, boxAt(i, to)), boxAt(i, to))) continue;
+          await slide(i, to, SLIDE, nearEdge ? "cubic-bezier(0.3, 0, 0.2, 1)" : EASE);
+          moved = true;
+        }
+        if (nearEdge) {
+          // the edge pushes it back, like the mouse pushes a letter on the home page
+          const back = (1 + Math.random() * 0.8) * size;
+          const to = [off[i][0] - way[0] * back, off[i][1] - way[1] * back];
+          if (free(i, span(boxAt(i, off[i]), boxAt(i, to)), boxAt(i, to))) { await slide(i, to, PUSH, PUSHED); moved = true; }
+        }
+        if (moved) break;
+      }
+      await wait(BEAT * (moved ? Math.floor(Math.random() * 3) : 2));
+    }
+  }
+
+  // back to its place in "404", in two straight slides (across then up or down, or the other way round:
+  // whichever way is clear of the others; if neither is, it waits a moment and looks again)
+  async function home(i, me) {
+    for (let tries = 0; me === run && (Math.abs(off[i][0]) > 0.5 || Math.abs(off[i][1]) > 0.5); tries++) {
+      const [x, y] = off[i];
+      const clear = (corner) => free(i, span(boxAt(i, [x, y]), boxAt(i, corner)), boxAt(i, corner)) && free(i, span(boxAt(i, corner), boxAt(i, [0, 0])), boxAt(i, [0, 0]));
+      const corner = [[0, y], [x, 0]].find(clear);
+      if (corner || tries > 12) {
+        const via = corner || [0, y];
+        if (Math.abs(via[0] - x) > 0.5 || Math.abs(via[1] - y) > 0.5) await slide(i, via, SLIDE, EASE);
+        if (me === run) await slide(i, [0, 0], SLIDE, EASE);
+      } else await wait(BEAT * 2);
+    }
+  }
+
+  async function loop() {
+    const me = ++run;
+    pieces.forEach((p) => { p.getAnimations().forEach((a) => a.cancel()); p.style.translate = ""; });
+    base = pieces.map((p) => p.getBoundingClientRect());
+    off = pieces.map(() => [0, 0]);
+    busy = base.map((b) => ({ ...b }));
+    together = base.map((a, i) => base.map((b, j) => i !== j && hits(a, b)));
+    size = base[0].width;
+    while (me === run) {
+      await wait(HOLD);
+      if (me !== run) return;
+      const until = performance.now() + OUT_TIME;
+      await Promise.all(pieces.map((_, i) => dash(i, until, me)));
+      if (me !== run) return;
+      await Promise.all(pieces.map((_, i) => home(i, me)));
+    }
+  }
+
+  loop();
   let resizeTimer = null;
-  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(start, 200); });
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(loop, 200); });
 })();
