@@ -146,6 +146,43 @@
     if (document.readyState === "complete") idle(ahead); else window.addEventListener("load", () => idle(ahead));
   }
 
+  // ----- Leaving the black end for a white page: the black slides up and away -----
+  // From the black end of a project page to a page that is not black (home, About, the previous project…):
+  // while everything else slides out through the sides, the black slides up and out through the top of the
+  // screen, with the white name on it, and the page behind it is white again. (A copy of the black on the
+  // screen does the sliding, at the black end's own level: what lay over the black still lies over it.)
+  function blackLeaves() {
+    const end = document.querySelector(".lab-footer");
+    if (REDUCED || !end) return null;
+    const top = Math.max(0, end.getBoundingClientRect().top);
+    if (top >= window.innerHeight - 1) return null;
+    const layer = document.createElement("div");
+    layer.className = "black-leaving";
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.top = `${top}px`;
+    layer.style.zIndex = getComputedStyle(end).zIndex;
+    // the white name on it, as it is on the screen
+    document.querySelectorAll("#lab-footer-title .lab-piece-white").forEach((el) => {
+      const b = el.getBoundingClientRect();
+      if (!b.width || b.bottom <= top || b.top >= window.innerHeight) return;
+      const copy = el.cloneNode(true);
+      copy.removeAttribute("id");
+      copy.setAttribute("class", "project-arrive-piece");
+      copy.style.cssText = `left:${b.left}px; top:${b.top - top}px; width:${b.width}px; height:${b.height}px`;
+      layer.appendChild(copy);
+    });
+    end.after(layer);
+    // the black end itself (and the white name, and the page's black background) are put away under it
+    const root = document.documentElement;
+    root.classList.add("black-leaving-now");
+    root.classList.remove("black-end-showing");
+    if (window.setBarColour) window.setBarColour(null);
+    if (chin) chin.hidden = true;
+    layer.animate([{ translate: "0 0" }, { translate: `0 ${-(window.innerHeight + GAP)}px` }],
+      { duration: SLIDE, easing: EASE, fill: "forwards" });
+    return { top };   // (where the black began on the screen)
+  }
+
   // Clicking a link in the bar: everything on the screen slides out first, then the page opens
   // (outFirst false: the page opens at once, with no sliding out first; the new page still slides in)
   function slideOutTo(link, page, always = false, outFirst = true) {
@@ -161,6 +198,17 @@
       if (link.classList.contains("project-arrow-next") && blackEndShowing()) { nextFromEnd(link.href); return; }
       if (!outFirst) {
         try { sessionStorage.setItem(KEY, JSON.stringify({ page, at: Date.now() })); } catch (e) {}
+        // (from the black end: the black slides up first; what lay hidden under it stays hidden)
+        const left = blackLeaves();
+        if (left) {
+          document.querySelectorAll(THINGS[PAGE]).forEach((el) => {
+            if (!el.matches(".lab > .project-arrow, .lab > .fold-count") && !el.closest(".lab-footer, #lab-white") &&
+              onScreen(el) && boxOf(el).top >= left.top - 1) el.style.visibility = "hidden";
+          });
+          window.pageChange.leaving = true;
+          setTimeout(() => { window.location.href = link.href; }, SLIDE + 50);
+          return;
+        }
         window.location.href = link.href;
         return;
       }
@@ -173,7 +221,18 @@
       if (window.squareCursor) window.squareCursor.organic(false);
       // going home: the bar at the top slides out too (the home page types it back in, home.js / phone.js)
       const NAV = ".site-nav-item, .phone-name";
-      const things = [...document.querySelectorAll(THINGS[PAGE] + (page === "home" || page === "intro" ? ", " + NAV : ""))].filter(onScreen);
+      // (from the black end: the black slides up, with the white name on it. What lay hidden under the black,
+      // like the project's own title on a phone, stays hidden: it does not come out from under it to slide away.
+      // The arrows and the numbers lie over the black: they slide out like everything else.)
+      const leavingBlack = PAGE === "project" ? blackLeaves() : null;
+      const underBlack = (el) => !el.matches(".lab > .project-arrow, .lab > .fold-count") && boxOf(el).top >= leavingBlack.top - 1;
+      const things = [...document.querySelectorAll(THINGS[PAGE] + (page === "home" || page === "intro" ? ", " + NAV : ""))].filter(onScreen)
+        .filter((el) => {
+          if (!leavingBlack) return true;
+          if (el.closest(".lab-footer, #lab-white")) return false;
+          if (underBlack(el)) { el.style.visibility = "hidden"; return false; }
+          return true;
+        });
       window.pageChange.leaving = true;
       things.forEach((el) => slide(el, [0, 0], wayOut(el), delayOf(el)));
       try { sessionStorage.setItem(KEY, JSON.stringify({ page, at: Date.now() })); } catch (e) {}
@@ -285,6 +344,7 @@
   const CHIN = 20;   // px
   let chin = null;
   function barColour() {
+    if (document.documentElement.classList.contains("black-leaving-now")) return;   // (the black is sliding away)
     const end = document.querySelector(".lab-footer");
     const endTop = end ? end.getBoundingClientRect().top : Infinity;
     const endCovers = endTop <= 1;

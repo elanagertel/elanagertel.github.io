@@ -1061,6 +1061,35 @@ a.flow-photo:focus-visible {
   display: none;
 }
 
+/* Leaving the black end for a white page (page-change.js): a copy of the black (with the white name on it)
+   slides up and away; the black end itself, the white name and the page's black background are put away */
+/* (!important: it lies among the page's own parts, and the phone's rules for those would place it in the page) */
+.black-leaving {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  overflow: hidden;
+  background-color: #000000;
+  pointer-events: none;
+}
+
+html.black-leaving-now .lab-footer {
+  background-color: transparent !important;
+}
+
+html.black-leaving-now :is(#lab-white, .lab-footer-title, .lab-footer > *) {
+  visibility: hidden !important;
+}
+
+html.black-leaving-now,
+html.black-leaving-now body {
+  background-color: var(--color-background) !important;
+}
+
 /* the counter's numbers while they type (fold-count.js): the invisible copy keeps their size */
 .fold-count-text {
   position: relative;
