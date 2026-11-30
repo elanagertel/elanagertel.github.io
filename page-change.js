@@ -491,3 +491,53 @@
     else dress();
   }
 })();
+
+
+// ===== Measuring (only with "?probe" in the address): why things move on a phone between pages =====
+// Shows a small readout at the bottom of the screen and a thin red line where the script sees the top of the
+// title (on the black end: the next project's white name; on a first screen: the page's own title). It writes
+// down the screen's sizes as they change, and carries what it saw on the black end over to the next page.
+// Nothing of this runs without "?probe" (it stays on for the next pages opened in the same tab).
+(function () {
+  let on = /[?&]probe\b/.test(location.search);
+  try { if (on) sessionStorage.setItem("probe", "1"); else on = sessionStorage.getItem("probe") === "1"; } catch (e) {}
+  if (!on) return;
+  const start = performance.now();
+  const out = document.createElement("pre");
+  out.style.cssText = "position:fixed;left:4px;right:4px;bottom:4px;z-index:99999;margin:0;padding:4px 6px;font:10px/1.3 monospace;color:#0f0;background:rgba(0,0,0,.8);white-space:pre-wrap;pointer-events:none;max-height:42vh;overflow:hidden";
+  const line = document.createElement("div");
+  line.style.cssText = "position:fixed;left:0;right:0;top:0;height:0;border-top:1px solid #f00;z-index:99999;pointer-events:none";
+  const sized = (h) => { const d = document.createElement("div"); d.style.cssText = `position:fixed;top:0;left:0;width:0;height:${h};visibility:hidden`; document.body.appendChild(d); const v = d.offsetHeight; d.remove(); return v; };
+  const log = [];
+  let before = "";
+  try { before = sessionStorage.getItem("probeBefore") || ""; sessionStorage.removeItem("probeBefore"); } catch (e) {}
+  let touch = "";
+  document.addEventListener("touchstart", (e) => { const t = e.touches[0]; if (t) touch = ` touch sY-cY=${Math.round(t.screenY - t.clientY)}`; }, { passive: true });
+  function titleTop() {
+    const end = document.querySelector(".lab-footer");
+    const onEnd = end && end.getBoundingClientRect().top < window.innerHeight / 2;
+    const sel = onEnd ? "#lab-footer-title .lab-piece-white" : "#lab-first > .lab-piece:not(.lab-piece-white), .project-arrive-piece";
+    const tops = [...document.querySelectorAll(sel)].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => r.top);
+    return { where: onEnd ? "END" : "TOP", top: tops.length ? Math.min(...tops) : NaN };
+  }
+  function read() {
+    const vv = window.visualViewport || {};
+    const t = titleTop();
+    const arrow = document.querySelector(".lab > .project-arrow-next");
+    return `${t.where} iH${window.innerHeight} svh${sized("100svh")} lvh${sized("100lvh")} vvH${Math.round(vv.height || 0)} vvTop${Math.round(vv.offsetTop || 0)} sY${Math.round(window.scrollY)} title${Math.round(t.top)} arrow${arrow ? Math.round(arrow.getBoundingClientRect().top) : "-"} scr${screen.height}${touch}`;
+  }
+  function tick() {
+    if (!document.body) return;
+    if (!out.isConnected) document.body.append(out, line);
+    const now = read();
+    if (now !== log[log.length - 1]?.text) log.push({ at: Math.round(performance.now() - start), text: now });
+    const t = titleTop().top;
+    line.style.top = `${isNaN(t) ? -10 : t}px`;
+    out.textContent = (before ? "BEFORE (black end): " + before + "\n" : "") + log.slice(-12).map((l) => `${l.at}ms ${l.text}`).join("\n");
+    // (what it saw last, for the next page: kept a moment before the page changes)
+    try { if (titleTop().where === "END") sessionStorage.setItem("probeBefore", now); } catch (e) {}
+  }
+  setInterval(tick, 100);
+  window.addEventListener("scroll", tick, { passive: true });
+  window.addEventListener("resize", tick);
+})();

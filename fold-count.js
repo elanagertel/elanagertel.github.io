@@ -179,7 +179,9 @@
   function measureShift() {
     const phone = document.documentElement.classList.contains("is-phone-portrait");
     const small = phone && window.phoneScreen ? window.phoneScreen()[1] : window.innerHeight;
-    shift = phone ? Math.max(0, Math.round(window.innerHeight - small)) : 0;
+    // (off for now: going by how much the screen grows was not right on the iPhone, things then jumped twice;
+    // it waits for real measurements, page-change.js "?probe")
+    shift = phone && window.END_SHIFT_ON ? Math.max(0, Math.round(window.innerHeight - small)) : 0;
     document.documentElement.style.setProperty("--end-shift", `${shift}px`);
   }
   // the phone's black end: is it over this one (fully or partly)? Then it shows in its place, cut off where
