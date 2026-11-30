@@ -246,11 +246,14 @@
       sideGroups.forEach((group) => {
         let left = 0;
         group.forEach((track) => {
-          const width = rowH * shapeOf(track);
+          // (a picture can be made bigger than the others on its own: data-phone-size on its place, like The
+          // Memory Lab's last picture)
+          const k = parseFloat(track.dataset.phoneSize) || 1;
+          const width = rowH * k * shapeOf(track);
           track.style.setProperty("--item-w", `${width}px`);
           // (and its height, said outright: every small picture on every page is exactly this tall, in
           // every browser, whatever it makes of the picture's own proportions)
-          track.style.setProperty("--item-h", `${rowH}px`);
+          track.style.setProperty("--item-h", `${rowH * k}px`);
           track.style.setProperty("--item-left", `${left}px`);
           left += width + gap;
         });
@@ -294,26 +297,44 @@
       });
       copies.push({ track, rail, copyRail, copy });
     }));
-    // (not the videos cut out of their background, Mahshuf's bottle and package: most of their box is empty,
-    // and the "exclusion" there showed the box's shape as a rectangle on the small picture)
-    const bigOnes = parts.map((part) => part.el).filter((el) => el.matches(".lab-track") && !el.querySelector("[data-cut-out]"));
+    // (not Mahshuf's turning package, cut out of its background: most of its box is empty, and it has no fixed
+    // outline to mask by; the bottle counts by its outline, maskLayer below)
+    const bigOnes = parts.map((part) => part.el).filter((el) => el.matches(".lab-track") && !el.querySelector('[data-cut-out]:not([data-cut-out="bottle"])'));
     let blendFrame = 0;
     // (On a phone the page scrolls a frame or two ahead of what a script can see. So the edge of a big picture
     // that is moving away is taken a little further on than it was measured, by twice its last move: the
     // blended copy then never shows past the picture's real edge, where it would flash as a negative.)
     const lastTop = new Map();
-    // A picture with see-through edges (the cactus spreads: a book on a transparent background) only counts
-    // where it is drawn: its own shape is the copy's mask (CSS mask, from the picture's file, laid exactly over
-    // it). Videos and other pictures count as their whole box.
+    // A picture with see-through parts (the cactus spreads: a book on a transparent background; pictures whose
+    // background was erased) only counts where it is drawn: its own shape is the copy's mask (CSS mask, from the
+    // picture's file, laid exactly where the picture is drawn, also when it is cropped to fill its box).
+    // Mahshuf's turning bottle counts only as the bottle (its outline image, keyed-video.js); the turning
+    // package has no fixed outline, so it does not count. A picture not loaded yet shows nothing: it does not
+    // count either. Videos and the rest count as their whole box.
+    const BOTTLE_OUTLINE = { src: "images/mahshuf-bottle-mask.png?v=3", w: 1080, h: 1446 };
+    // where a picture of natural size natW × natH is drawn in its box, with CSS object-fit / object-position
+    function drawnIn(b, natW, natH, fit, position, zoom = 1) {
+      let w = b.width, h = b.height;
+      if (fit === "cover" || fit === "contain" || fit === "scale-down") {
+        const k = (fit === "cover" ? Math.max : Math.min)(b.width / natW, b.height / natH) * zoom;
+        w = natW * k; h = natH * k;
+      } else if (fit === "none") { w = natW; h = natH; }
+      const [ax, ay] = (position || "50% 50%").split(" ");
+      const along = (value, room) => (value && value.endsWith("%") ? room * parseFloat(value) / 100 : parseFloat(value) || 0);
+      return { left: b.left + along(ax, b.width - w), top: b.top + along(ay, b.height - h), w, h };
+    }
     function maskLayer(el, r) {
       const b = el.getBoundingClientRect();
+      const layer = (src, d) => ({ image: `url("${src}")`, size: `${d.w}px ${d.h}px`, at: `${d.left - r.left}px ${d.top - r.top}px` });
+      if (el.matches('[data-cut-out="bottle"]')) {
+        const zoom = parseFloat(getComputedStyle(el).getPropertyValue("--zoom")) || 1;
+        return layer(BOTTLE_OUTLINE.src, drawnIn(b, BOTTLE_OUTLINE.w, BOTTLE_OUTLINE.h, "cover", "50% 50%", zoom));
+      }
       const img = el.matches("img") ? el : el.querySelector("img");
-      if (img && img.naturalWidth && img.currentSrc) {
-        const ib = img.getBoundingClientRect();
-        // (only when the picture fills its box exactly as it is, not cropped)
-        if (ib.width && Math.abs(ib.width / ib.height - img.naturalWidth / img.naturalHeight) < 0.02) {
-          return { image: `url("${img.currentSrc}")`, size: `${ib.width}px ${ib.height}px`, at: `${ib.left - r.left}px ${ib.top - r.top}px` };
-        }
+      if (img) {
+        if (!img.complete || !img.naturalWidth || !img.currentSrc) return null;
+        const cs = getComputedStyle(img);
+        return layer(img.currentSrc, drawnIn(img.getBoundingClientRect(), img.naturalWidth, img.naturalHeight, cs.objectFit, cs.objectPosition));
       }
       return { image: "linear-gradient(#000, #000)", size: `${b.width}px ${b.height}px`, at: `${b.left - r.left}px ${b.top - r.top}px` };
     }
@@ -340,14 +361,18 @@
       copies.forEach(({ copy }) => {
         const r = copy.getBoundingClientRect();
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-        const over = [];
+        const layers = [];
         if (r.bottom > 0 && r.top < H) big.forEach((b) => {
           const l = Math.max(r.left, b.left), t = Math.max(r.top, b.top), rr = Math.min(r.right, b.right), bb = Math.min(r.bottom, b.bottom);
-          if (rr > l && bb > t) { x0 = Math.min(x0, l); y0 = Math.min(y0, t); x1 = Math.max(x1, rr); y1 = Math.max(y1, bb); over.push(b.el); }
+          if (!(rr > l && bb > t)) return;
+          const layer = maskLayer(b.el, r);
+          if (!layer) return;   // (nothing drawn there yet)
+          x0 = Math.min(x0, l); y0 = Math.min(y0, t); x1 = Math.max(x1, rr); y1 = Math.max(y1, bb);
+          layers.push(layer);
         });
         copy.style.clipPath = x1 > x0
           ? `inset(${y0 - r.top}px ${r.right - x1}px ${r.bottom - y1}px ${x0 - r.left}px)` : "inset(100%)";
-        setMask(copy, over.map((el) => maskLayer(el, r)));
+        setMask(copy, layers);
       });
     }
     if (copies.length) {

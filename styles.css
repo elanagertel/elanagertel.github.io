@@ -2326,6 +2326,17 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
 .mea-side-1 {
   mix-blend-mode: multiply;
 }
+
+/* (on the phone the blend is on the figure itself, not on its whole place: a place with a blend keeps all it
+   holds to itself, so the figure's copy over the big video (phone.js) lay under that video, and "multiply"
+   could not show its light lines anyway) */
+.is-phone-portrait .mea-side-1 {
+  mix-blend-mode: normal;
+}
+
+.is-phone-portrait .mea-side-1 .phone-side-rail:not(.phone-side-blend) > .mea-side-box {
+  mix-blend-mode: multiply;
+}
 .mea-side-2 { --n: 1; --y: 223.8; --y-sum: 0;     --h: 200.1; }
 .mea-side-3 { --n: 2; --y: 479.4; --y-sum: 223.8; --h: 260.6; }
 
@@ -3502,8 +3513,20 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
    picture as it is over black) */
 .is-phone-portrait .lab .phone-side-blend > .phone-side-item {
   z-index: 4;
-  filter: invert(1);
+  /* like an X-ray, but soft: mostly grey, a little of its colour left, not fully reversed, a little less
+     contrast, and the footage under it shows through a little */
+  filter: grayscale(0.6) invert(0.9) contrast(0.85);
+  opacity: 0.9;
   clip-path: inset(100%);
+}
+
+/* (Mea Shearim's dancing figure: only its drawn lines take the effect, not the white around them. Reversed,
+   the white turns black and "screen" leaves the footage under black as it is; the lines turn light) */
+.is-phone-portrait .lab .phone-side-blend > .mea-side-box.phone-side-item {
+  filter: grayscale(1) invert(1);
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  background: none !important;
 }
 
 .is-phone-portrait .lab .phone-side-rail > .phone-side-item {
