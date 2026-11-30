@@ -3942,6 +3942,15 @@ html:has(.project-arrive) .phone-menu-button {
   fill: #252525;
 }
 
+/* a thin outline in the same colour, past each shape's edge (like the shapes on the other pages): touching
+   shapes overlap a little and look like one, with no fine light line between them */
+.error-piece path {
+  stroke: #252525;
+  stroke-width: var(--piece-stroke, 1px);
+  stroke-linejoin: miter;
+  vector-effect: non-scaling-stroke;
+}
+
 /* "Trouble Loading Page  /" (Figma: x 65, y 937, Helvetica bold oblique 15.5, like the counter) */
 .error-title {
   position: fixed;
