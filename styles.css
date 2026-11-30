@@ -1032,6 +1032,35 @@ a.flow-photo:focus-visible {
   filter: brightness(0) invert(1);
 }
 
+/* (phones: the left arrow (mirrored, like on the page) and the two numbers are on that black too) */
+.project-arrive-arrow-flip {
+  scale: -1 1;
+}
+
+.project-arrive-count {
+  position: absolute;
+  margin: 0;
+  color: #ffffff;
+  white-space: pre;
+}
+
+/* Phones: a thin black strip along the bottom edge while the black end fills the bottom of the screen
+   (page-change.js), so Safari colours its bottom bar black there too. It lies over the black: unseen */
+.black-end-chin {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 20px;
+  z-index: 2000;
+  background-color: #000000;
+  pointer-events: none;
+}
+
+.black-end-chin[hidden] {
+  display: none;
+}
+
 /* the counter's numbers while they type (fold-count.js): the invisible copy keeps their size */
 .fold-count-text {
   position: relative;
@@ -3025,6 +3054,13 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
   visibility: visible;
 }
 
+/* the pictures too wait unseen until the opening has placed them (outside the screen, to slide in): before,
+   coming back home they showed in their places for a moment while the letters loaded, then jumped out and
+   slid in (a flash) */
+.phone-home:not(.is-ready):not(.is-done) .phone-flow-photo {
+  visibility: hidden;
+}
+
 /* each piece: a drawing as big as its letter, showing only that piece (phone.js slides it) */
 .phone-piece {
   position: absolute;
@@ -3461,9 +3497,12 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
   z-index: 2;
 }
 
+/* (the copy shows the small picture as its negative: over white, over black and over colours alike, so a
+   small picture never looks untouched where it lies over a big one. It was "exclusion" before, which leaves a
+   picture as it is over black) */
 .is-phone-portrait .lab .phone-side-blend > .phone-side-item {
   z-index: 4;
-  mix-blend-mode: exclusion;
+  filter: invert(1);
   clip-path: inset(100%);
 }
 

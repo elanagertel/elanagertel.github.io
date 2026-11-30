@@ -52,6 +52,7 @@
   // saying what YouTube's player reports, to see why a video does not play or how sharp it is)
   const DEBUG = /[?&]debug\b/.test(location.search);
   const frames = [];
+  window.youtubeFrames = frames;   // (the sound, at the end of this file, turns their sound on and off)
   const SHOW_AFTER = 3500;   // ms after it starts playing (YouTube's buttons are gone by then)
   const SHARP_WAIT = 8000;   // ms: the longest the still waits for the video to get sharp before it shows anyway
   const FALLBACK = 9000;     // ms: if the player never answers, it shows anyway
@@ -166,7 +167,9 @@
     setTimeout(() => { if (!frame.answered) frame.still.classList.add("is-gone"); }, FALLBACK);
   }
   const command = (frame, func, args = []) => { try { frame.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*"); } catch (e) {} };
-  function play(frame) { command(frame, "mute"); command(frame, "playVideo"); }
+  // (silent, unless the mouse is over it: then with its sound, see the end of this file)
+  function play(frame) { command(frame, frame.wantSound ? "unMute" : "mute"); command(frame, "playVideo"); }
+  window.youtubeCommand = command;
   // The still goes away once the video has played a while (YouTube's buttons are gone) AND it is as sharp
   // as it is going to be (or, on a slow connection, after a longer wait: it shows anyway)
   function show(frame) {
@@ -225,7 +228,7 @@
         frame.fresh = true;
         hide(frame);
         command(frame, "loadVideoById", [{ videoId: frame.videoId, startSeconds: 0 }]);
-        command(frame, "mute");
+        command(frame, frame.wantSound ? "unMute" : "mute");
       } else {
         // (YouTube shows its title and buttons for a few seconds whenever a video starts again, however it is
         // sent back: the still covers it meanwhile)
@@ -333,4 +336,70 @@
     // big screens need nothing, and measuring everything again there made the texts blink once)
     if (document.documentElement.classList.contains("is-phone-portrait")) window.dispatchEvent(new Event("resize"));
   }).catch(() => {});
+})();
+
+
+// ===== Sound: while the mouse is over a video, it plays with its sound =====
+// Every video plays silently; with the mouse over it (on a computer), its sound comes on, and it goes silent
+// again when the mouse leaves it. (Phones have no mouse: their videos stay silent.)
+// Browsers only let a page make sound once the visitor has clicked on the site (Chrome also counts the click
+// that opened this page from another page of the site). Before that, turning a video's sound on would stop
+// the video: so a tiny silent sound is tried first, and only if the browser plays it does the video's sound
+// come on. (A click on the page lets it: then the sound comes on at once, if the mouse is over a video.)
+(function () {
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  const SILENT = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+  let allowed = false, trying = null;
+  function canSound() {
+    if (allowed) return Promise.resolve(true);
+    if (!trying) {
+      const test = new Audio(SILENT);
+      trying = test.play().then(() => { test.pause(); allowed = true; return true; }, () => false)
+        .finally(() => { trying = null; });
+    }
+    return trying;
+  }
+
+  // the videos: YouTube's players (youtube.js, above) and the site's own video files
+  const own = [...document.querySelectorAll(".lab-media video")];
+  const targets = () => [...(window.youtubeFrames || []).map((frame) => ({ box: frame.place, frame })),
+    ...own.map((video) => ({ box: video.closest(".lab-media") || video, video }))];
+  function setSound(target, on) {
+    if (target.frame) {
+      target.frame.wantSound = on;
+      const command = window.youtubeCommand;
+      if (command) { command(target.frame, on ? "unMute" : "mute"); if (on) command(target.frame, "setVolume", [100]); }
+    } else {
+      target.video.muted = !on;
+      if (on) target.video.volume = 1;
+    }
+  }
+
+  let mouse = null, over = null;
+  // which video is under the mouse (by where it is on the screen: also when something lies over it)
+  function under() {
+    if (!mouse) return null;
+    return targets().find(({ box }) => {
+      const r = box.getBoundingClientRect();
+      return r.width > 0 && mouse[0] >= r.left && mouse[0] <= r.right && mouse[1] >= r.top && mouse[1] <= r.bottom;
+    }) || null;
+  }
+  function update(again) {
+    const now = under();
+    const same = now && over && (now.frame ? now.frame === over.frame : now.video === over.video);
+    if (same && !again) return;
+    if (over && !same) setSound(over, false);
+    over = now;
+    if (!now) return;
+    canSound().then((ok) => {
+      const still = over && (now.frame ? now.frame === over.frame : now.video === over.video);
+      if (ok && still) setSound(now, true);
+    });
+  }
+  document.addEventListener("mousemove", (event) => { mouse = [event.clientX, event.clientY]; update(false); });
+  window.addEventListener("scroll", () => update(false), { passive: true });
+  // (a click makes sound possible: try again at once)
+  document.addEventListener("mousedown", () => setTimeout(() => update(true), 0));
+  // (the mouse left the window: silent)
+  document.documentElement.addEventListener("mouseleave", () => { mouse = null; update(false); });
 })();

@@ -61,6 +61,9 @@
   // It shows this project's number out of all the projects ("4" and "/  05"), and stays in its place on the
   // side of the screen the whole way down the page (on the phone too).
   now.dataset.project = String(number || 0);
+  // (the next project's number: on the phone it shows at the black end, which leads to that project)
+  const nextPage = number ? neighbour(1) : null;
+  now.dataset.next = nextPage ? String(PROJECTS.indexOf(nextPage) + 1) : now.dataset.project;
   total.dataset.project = "/  " + twoDigits(PROJECTS.length);
   show(now, String(number || 0), true, false);
   show(total, "/  " + twoDigits(PROJECTS.length), true, false);
@@ -127,13 +130,26 @@
 // They stay while the short texts under the title scroll out; then, as the page goes on scrolling, the left
 // arrow and number slide out through the left edge and the right ones through the right edge (straight
 // across, along with the scrolling). When the black end comes up at the bottom of the page, the right arrow
-// slides back in (it stays on the black end, to go to the next project). Big screens and phones alike.
+// slides back in (it stays on the black end, to go to the next project).
+// Phones: when the black end comes up over the old title, both arrows and both numbers show again, in their
+// places, through the black (like the next project's white title: the black's edge uncovers them), with the
+// next project's number, as they will be on its page.
 (function () {
   const left = [".project-arrow-prev", ".fold-count-now"].map((s) => document.querySelector(s)).filter(Boolean);
   const right = [".project-arrow-next", ".fold-count-total"].map((s) => document.querySelector(s)).filter(Boolean);
   const nextArrow = document.querySelector(".project-arrow-next");
   if (!left.length && !right.length) return;
   const OUT_SCROLL = 260;   // px of scrolling for them to slide all the way out
+  const GAP = 20;           // px past the edge of the screen (the slanted numbers lean past their box)
+  // where it is when it is in its place: where it is now, less the shift it has now (also halfway through a
+  // slide). (Before, it was measured by taking its shift off for a moment: if the page was measured again
+  // while they were out (phones do, as the browser's bars hide while scrolling), the slide back in had
+  // started and they were measured outside the screen; then they came back, or stopped halfway.)
+  function homeBox(el) {
+    const r = el.getBoundingClientRect();
+    const [x = 0, y = 0] = (getComputedStyle(el).translate.match(/-?[\d.]+/g) || []).map(Number);
+    return { left: r.left - x, right: r.right - x, top: r.top - y, bottom: r.bottom - y };
+  }
   let start = 0;            // where the short texts have scrolled out (px down the page)
 
   // where the short texts under the title end (their bottom, down the page), and how far each one has to
@@ -143,11 +159,8 @@
     const texts = [...document.querySelectorAll(".lab-intro")];
     start = texts.length ? Math.max(...texts.map((el) => window.introBottom ? window.introBottom(el) : el.getBoundingClientRect().bottom + window.scrollY)) : window.innerHeight;
     [...left, ...right].forEach((el) => {
-      const was = el.style.translate;
-      el.style.translate = "";
-      const r = el.getBoundingClientRect();
-      away.set(el, left.includes(el) ? -(r.right + 10) : window.innerWidth - r.left + 10);
-      el.style.translate = was;
+      const r = homeBox(el);
+      away.set(el, left.includes(el) ? -(r.right + GAP) : window.innerWidth - r.left + GAP);
     });
     place();
   }
@@ -155,6 +168,34 @@
   // slide out through the sides in one slide of their own (like everything on the site: slow start, soft
   // stop), and back in once the page is back at its top.
   const PHONE_SLIDE = "translate 450ms cubic-bezier(0.65, 0, 0.35, 1)";
+  const nowNumber = document.querySelector(".fold-count-now");
+  // the phone's black end: is it over this one (fully or partly)? Then it shows in its place, cut off where
+  // the black has not come yet; the left number is the next project's
+  function reveal(el, endTop) {
+    const box = homeBox(el);
+    const shown = endTop < box.bottom;
+    if (el === nowNumber) {
+      const text = el.querySelector(".fold-count-text");
+      const want = shown ? el.dataset.next : el.dataset.project;
+      if (text && want && text.textContent !== want) text.textContent = want;
+    }
+    if (!shown) {
+      if (el.dataset.revealed) {   // (the black has gone down past it: it goes back out at once, unseen)
+        el.dataset.revealed = "";
+        el.style.clipPath = "";
+        el.style.transition = "none";
+        el.style.translate = `${away.get(el) || 0}px 0`;
+        el.dataset.out = "1";
+      }
+      return false;
+    }
+    el.dataset.revealed = "1";
+    el.dataset.out = "";
+    el.style.transition = "none";
+    el.style.translate = "";
+    el.style.clipPath = endTop > box.top ? `inset(${endTop - box.top}px 0 0 0)` : "";
+    return true;
+  }
   function place() {
     const phone = document.documentElement.classList.contains("is-phone-portrait");
     const out = phone ? (window.scrollY > 2 ? 1 : 0)
@@ -164,13 +205,14 @@
     const endTop = end ? end.getBoundingClientRect().top : Infinity;
     const back = Math.min(1, Math.max(0, 1 - endTop / window.innerHeight));
     [...left, ...right].forEach((el) => {
-      const k = el === nextArrow ? out * (1 - back) : out;
+      if (phone && reveal(el, endTop)) return;
+      const k = el === nextArrow && !phone ? out * (1 - back) : out;
       // (while they follow the scrolling, their own slide (styles.css) is off, so they keep up exactly)
       // (only once they have moved: in place at the top of the page they are left alone, so a slide in
       // from page-change.js is never stopped)
       if (!k && !el.dataset.out) return;
       el.dataset.out = k ? "1" : "";
-      if (phone) el.style.transition = el === nextArrow && back > 0 ? "none" : PHONE_SLIDE;
+      if (phone) el.style.transition = PHONE_SLIDE;
       else el.style.transitionProperty = out > 0 ? "none" : "";
       el.style.translate = k ? `${(away.get(el) || 0) * k}px 0` : "";
     });

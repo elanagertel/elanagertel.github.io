@@ -260,15 +260,15 @@
       sizeRows();
       (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(sizeRows);
     }
-    // ----- Where a small picture overlaps a big one, the overlap shows in "exclusion" -----
-    // The small picture lies under the big ones; a copy of it lies over them, blended with "exclusion", and
-    // only the part of the copy over a big picture shows (over the page itself "exclusion" would turn the
-    // picture to its negative). The copy is on a rail of its own, the same as the picture's, so it moves
-    // exactly with it.
+    // ----- Where a small picture overlaps a big one, the overlap shows as its negative -----
+    // The small picture lies under the big ones; a copy of it lies over them, as its negative (styles.css), and
+    // only the part of the copy over a big picture or video shows. The copy is on a rail of its own, the same
+    // as the picture's, so it moves exactly with it. (A small video, like Mea Shearim's dancing figure, has a
+    // copy of the video, kept at the same moment as it.)
     const copies = [];
     sideGroups.forEach((group) => group.forEach((track) => {
       const rail = track.querySelector(".phone-side-rail"), item = rail && rail.querySelector(".phone-side-item");
-      if (!item || !item.querySelector("img") && !item.matches("img")) return;   // (not the video)
+      if (!item || !item.querySelector("img, video") && !item.matches("img")) return;
       const copyRail = rail.cloneNode(false);
       copyRail.classList.add("phone-side-blend");
       const copy = item.cloneNode(true);
@@ -278,6 +278,20 @@
       if (copy.matches("img")) copy.setAttribute("alt", "");
       copyRail.appendChild(copy);
       track.appendChild(copyRail);
+      // (a video: its copy plays the same moment as it, silently)
+      const originals = [...item.querySelectorAll("video")];
+      copy.querySelectorAll("video").forEach((video, k) => {
+        const original = originals[k];
+        video.muted = true;
+        video.removeAttribute("aria-label");
+        const sync = () => {
+          if (original.paused) { if (!video.paused) video.pause(); return; }
+          if (Math.abs(video.currentTime - original.currentTime) > 0.12) video.currentTime = original.currentTime;
+          if (video.paused) { const go = video.play(); if (go) go.catch(() => {}); }
+        };
+        ["play", "pause", "seeked"].forEach((name) => original.addEventListener(name, sync));
+        setInterval(() => { if (copy.style.clipPath !== "inset(100%)") sync(); }, 1000);
+      });
       copies.push({ track, rail, copyRail, copy });
     }));
     // (not the videos cut out of their background, Mahshuf's bottle and package: most of their box is empty,
@@ -288,25 +302,52 @@
     // that is moving away is taken a little further on than it was measured, by twice its last move: the
     // blended copy then never shows past the picture's real edge, where it would flash as a negative.)
     const lastTop = new Map();
+    // A picture with see-through edges (the cactus spreads: a book on a transparent background) only counts
+    // where it is drawn: its own shape is the copy's mask (CSS mask, from the picture's file, laid exactly over
+    // it). Videos and other pictures count as their whole box.
+    function maskLayer(el, r) {
+      const b = el.getBoundingClientRect();
+      const img = el.matches("img") ? el : el.querySelector("img");
+      if (img && img.naturalWidth && img.currentSrc) {
+        const ib = img.getBoundingClientRect();
+        // (only when the picture fills its box exactly as it is, not cropped)
+        if (ib.width && Math.abs(ib.width / ib.height - img.naturalWidth / img.naturalHeight) < 0.02) {
+          return { image: `url("${img.currentSrc}")`, size: `${ib.width}px ${ib.height}px`, at: `${ib.left - r.left}px ${ib.top - r.top}px` };
+        }
+      }
+      return { image: "linear-gradient(#000, #000)", size: `${b.width}px ${b.height}px`, at: `${b.left - r.left}px ${b.top - r.top}px` };
+    }
+    function setMask(copy, layers) {
+      const join = (key) => layers.map((layer) => layer[key]).join(", ");
+      const style = copy.style;
+      style.webkitMaskImage = style.maskImage = layers.length ? join("image") : "";
+      style.webkitMaskSize = style.maskSize = layers.length ? join("size") : "";
+      style.webkitMaskPosition = style.maskPosition = layers.length ? join("at") : "";
+      style.webkitMaskRepeat = style.maskRepeat = layers.length ? "no-repeat" : "";
+    }
     function blendOverlaps() {
       blendFrame = 0;
       const H = window.innerHeight;
-      const big = bigOnes.map((el) => {
+      // (each picture or video itself, not the whole slot it lies in: a slot can be wider than its picture, and
+      // over the page beside the picture the small one must stay as it is)
+      const big = bigOnes.flatMap((el) => { const own = [...el.querySelectorAll(".lab-media")]; return own.length ? own : [el]; }).map((el) => {
         const r = el.getBoundingClientRect();
         const moved = lastTop.has(el) ? r.top - lastTop.get(el) : 0;   // (up: less than 0)
         lastTop.set(el, r.top);
         const ahead = Math.min(80, 2 * Math.abs(moved));
-        return { left: r.left, right: r.right, top: r.top + (moved > 0 ? ahead : 0), bottom: r.bottom - (moved < 0 ? ahead : 0) };
+        return { el, left: r.left, right: r.right, top: r.top + (moved > 0 ? ahead : 0), bottom: r.bottom - (moved < 0 ? ahead : 0) };
       }).filter((r) => r.bottom > 0 && r.top < H);
       copies.forEach(({ copy }) => {
         const r = copy.getBoundingClientRect();
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        const over = [];
         if (r.bottom > 0 && r.top < H) big.forEach((b) => {
           const l = Math.max(r.left, b.left), t = Math.max(r.top, b.top), rr = Math.min(r.right, b.right), bb = Math.min(r.bottom, b.bottom);
-          if (rr > l && bb > t) { x0 = Math.min(x0, l); y0 = Math.min(y0, t); x1 = Math.max(x1, rr); y1 = Math.max(y1, bb); }
+          if (rr > l && bb > t) { x0 = Math.min(x0, l); y0 = Math.min(y0, t); x1 = Math.max(x1, rr); y1 = Math.max(y1, bb); over.push(b.el); }
         });
         copy.style.clipPath = x1 > x0
           ? `inset(${y0 - r.top}px ${r.right - x1}px ${r.bottom - y1}px ${x0 - r.left}px)` : "inset(100%)";
+        setMask(copy, over.map((el) => maskLayer(el, r)));
       });
     }
     if (copies.length) {
@@ -367,12 +408,14 @@
     function placeSideRails() {
       if (!root.classList.contains("is-phone-portrait")) return;
       const H = lab.querySelector(".lab-first-track").offsetHeight || window.innerHeight;   // (the screen: 100svh)
-      // (each paragraph keeps its own room in the page, and a while more when a big picture comes next)
+      // (each paragraph keeps its own room in the page, and a while more before whatever comes next, so there
+      // is time to read it: before, it only had that when a big picture came next, and a paragraph followed by
+      // another one or by small pictures was pushed on at once, so quickly it seemed to be missing)
       textTracks.forEach((track) => {
         const text = track.querySelector(".lab-text");
         const i = parts.findIndex((part) => part.el === track);
         const next = parts[i + 1];
-        const stay = next && isBigMedia(next.el) ? TEXT_STAY * H : 0;
+        const stay = next ? TEXT_STAY * H : 0;
         if (text) track.style.height = `${text.offsetHeight + stay}px`;
       });
       const lastPart = parts[parts.length - 1].el;
@@ -475,6 +518,7 @@
       return [text, media.filter((track) => parts.findIndex((part) => part.el === track) < i)];
     }));
     const stickTops = new Map();
+    const UNDER = 90;   // how far below the pictures a paragraph goes away (Figma phone px: the cactus cover's white margin)
     const readStickTops = () => media.forEach((track) => stickTops.set(track, parseFloat(getComputedStyle(track).top) || 0));
     function hideUnderPile() {
       if (!root.classList.contains("is-phone-portrait")) return;
@@ -487,8 +531,15 @@
       textEls.forEach((text) => {
         const box = text.getBoundingClientRect();
         if (box.bottom < 0 || box.top > window.innerHeight) { if (text.style.clipPath) text.style.clipPath = ""; return; }
-        const line = Math.max(0, ...before.get(text).filter((track) => settled.has(track)).map((track) => settled.get(track)));
-        const cut = Math.round(line - 2 - box.top);   // (2: a hair inside the picture, which covers it anyway)
+        const bottoms = before.get(text).filter((track) => settled.has(track)).map((track) => settled.get(track));
+        if (!bottoms.length) { if (text.style.clipPath) text.style.clipPath = ""; return; }
+        const picture = Math.max(...bottoms);
+        // It goes away a little below the pictures, not right at their edge (like on The Israeli Cactus, whose
+        // book cover has a white margin of its own): UNDER below them. But never lower than where the paragraph
+        // stands while it waits at the bottom of the screen, so a paragraph that is being read is never cut.
+        const waits = window.innerHeight - (parseFloat(getComputedStyle(text).bottom) || 0) - text.offsetHeight;
+        const line = Math.min(picture + UNDER * window.innerWidth / 393, Math.max(picture, waits - 1));
+        const cut = Math.round(line - (line === picture ? 2 : 0) - box.top);   // (2: a hair inside the picture, which covers it anyway)
         text.style.clipPath = cut > 0 ? `inset(${cut}px 0 0 0)` : "";
       });
     }

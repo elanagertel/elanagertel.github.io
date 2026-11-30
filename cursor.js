@@ -6,7 +6,8 @@
 // around it, it trails a little behind the mouse and stretches the way it moves. When the mouse leaves the
 // letter (organic(false)), it oozes back into the square.
 // On the project pages it is an arrow pointing down instead, except over something that can be clicked,
-// where it turns into the smaller square, like everywhere else.
+// where it turns into the smaller square, like everywhere else, and over the black end at the bottom, where
+// it is the square again.
 // It is a small drawing (an <svg> with one white shape), not a cut-out box, so no edge of a box ever shows.
 // Phones and tablets without a mouse keep no cursor at all.
 (function () {
@@ -60,7 +61,10 @@
   // On the project pages the cursor at rest is not the square but the project pages' arrow (the triangle
   // of the arrows to the other projects, as big as they are: 21.92 × 43.84 of 1440), turned to point down,
   // the way the page goes. It oozes into the blob over a letter and back into the arrow, like the square.
-  const ARROW = document.body.classList.contains("lab-page");
+  // (only the project pages: the About page has the same page style, but keeps the square; and the black end
+  // at the bottom of a project page has the square again, checkClickable below)
+  const ARROW = document.body.classList.contains("lab-page") && !!document.querySelector(".lab-first-screen");
+  const blackEnd = ARROW ? document.querySelector(".lab-footer") : null;
   const arrowSize = () => 43.84 * window.innerWidth / 1440;   // (its wide side, at the top; half as tall)
   // Over something that can be clicked (a link, the arrows…) it is not the arrow but the smaller square,
   // like on the other pages: `sq` goes from 0 (the arrow) to 1 (the square) while it changes shape.
@@ -201,14 +205,18 @@
   }
   // what is under the mouse right now (also when something moves under a still mouse, like the arrows
   // sliding out and back in while scrolling): checked on every move of the mouse and every scroll
+  let onEnd = false;
   function checkClickable() {
     checking = false;
     const under = mouse[0] < 0 ? null : document.elementFromPoint(mouse[0], mouse[1]);
     const now = !!(under && under.closest && under.closest(CLICKABLE));
-    if (now === onClickable) return;
+    // (the black end of a project page: the mouse is below its top edge)
+    const end = !!blackEnd && mouse[1] >= 0 && mouse[1] >= blackEnd.getBoundingClientRect().top;
+    if (now === onClickable && end === onEnd) return;
     onClickable = now;
+    onEnd = end;
     shape.style.scale = now || onSmall ? String(SMALL_SQUARE) : "";
-    restAsSquare(now || onSmall);
+    restAsSquare(now || onSmall || end);
   }
   const checkSoon = () => { if (!checking) { checking = true; requestAnimationFrame(checkClickable); } };
   document.addEventListener("mousemove", checkSoon);
@@ -220,7 +228,7 @@
     small(on) {
       onSmall = on;
       shape.style.scale = on || onClickable ? String(SMALL_SQUARE) : "";
-      restAsSquare(on || onClickable);
+      restAsSquare(on || onClickable || onEnd);
     },
     // true: ooze into a blob (with a letter turning organic); false: back into the square
     organic(on) {

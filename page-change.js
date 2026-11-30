@@ -64,7 +64,10 @@
 
   // (the script at the top of the page hid what slides in, or made the screen black: show the page again)
   const arrived = () => document.documentElement.classList.remove("is-arriving");
-  const arrivedFromEnd = () => document.documentElement.classList.remove("from-end");
+  const arrivedFromEnd = () => {
+    document.documentElement.classList.remove("from-end");
+    document.documentElement.style.backgroundColor = "";   // (the script at the top of the page made it black at once)
+  };
 
   window.pageChange = {
     // Did we just come here from another page by sliding out? (only asked once)
@@ -232,12 +235,36 @@
           .filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.bottom > 0 && b.top < window.innerHeight; })
           .map(shot);
         const arrow = document.querySelector(".project-arrow-next img");
-        sessionStorage.setItem(HANDOVER_KEY, JSON.stringify({ pieces, arrow: arrow ? shot(arrow) : null }));
+        // (phones: the left arrow and the two numbers show on the black end too, fold-count.js)
+        const extras = document.documentElement.classList.contains("is-phone-portrait") ? phoneExtras(shot) : [];
+        sessionStorage.setItem(HANDOVER_KEY, JSON.stringify({ pieces, arrow: arrow ? shot(arrow) : null, extras }));
       } catch (e) {}
     }
     window.location.href = href;
   }
   window.pageChange.nextFromEnd = nextFromEnd;
+  // Phones: the left arrow and the two numbers (as they are on the screen), drawn in white on the black, each
+  // { html, box, cls } (the next page puts them on its black at once, the script at the top of the page)
+  function countHtml(el) {
+    const cs = getComputedStyle(el), after = getComputedStyle(el, "::after").content;
+    const text = ((el.querySelector(".fold-count-text") || el).textContent +
+      (after && after !== "none" && after !== "normal" ? after.replace(/^"|"$/g, "") : ""))
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const style = `display:block; padding:${cs.paddingTop} ${cs.paddingRight} ${cs.paddingBottom} ${cs.paddingLeft}; ` +
+      `font-family:${cs.fontFamily.replace(/"/g, "'")}; font-size:${cs.fontSize}; font-style:${cs.fontStyle}; ` +
+      `line-height:${cs.lineHeight}; text-align:${el.matches(".fold-count-total") ? "right" : "left"}`;
+    return `<div><span style="${style}">${text}</span></div>`;
+  }
+  function phoneExtras(shot) {
+    const out = [];
+    const prev = document.querySelector(".project-arrow-prev:not([hidden]) img");
+    if (prev) out.push({ ...shot(prev), cls: "project-arrive-arrow project-arrive-arrow-flip" });
+    document.querySelectorAll(".fold-count-now, .fold-count-total").forEach((el) => {
+      const b = el.getBoundingClientRect();
+      if (b.width > 0 && b.right > 0 && b.left < window.innerWidth) out.push({ html: countHtml(el), box: [b.left, b.top, b.width, b.height], cls: "project-arrive-count" });
+    });
+    return out;
+  }
   // Has the black end of a project page (with the next project's name) come up onto the screen?
   function blackEndShowing() {
     const end = document.querySelector(".lab-footer");
@@ -251,10 +278,26 @@
   // theme-color but from the page's background, and the space past the end of the page (when the page is
   // pulled up further than it goes) shows that background too. A light background left a white band above and
   // below the black end.
+  // Phones: while the black end fills the bottom of the screen (but not yet the top), a thin black strip lies
+  // along the bottom edge (over the black, so it is not seen): Safari colours the bar at the bottom (the
+  // address bar) from such a fixed strip, so it is black there too, while the top stays light. (Before, the
+  // bottom stayed light until the black reached the top of the screen: a white band under the black.)
+  const CHIN = 20;   // px
+  let chin = null;
   function barColour() {
     const end = document.querySelector(".lab-footer");
-    const endCovers = !!end && end.getBoundingClientRect().top <= 1;
+    const endTop = end ? end.getBoundingClientRect().top : Infinity;
+    const endCovers = endTop <= 1;
     document.documentElement.classList.toggle("black-end-showing", endCovers);
+    if (document.documentElement.classList.contains("is-phone-portrait") && end) {
+      if (!chin) {
+        chin = document.createElement("div");
+        chin.className = "black-end-chin";
+        chin.setAttribute("aria-hidden", "true");
+        document.body.appendChild(chin);
+      }
+      chin.hidden = !(endTop <= window.innerHeight - CHIN);
+    }
     if (!window.setBarColour) return;
     const black = document.querySelector(".project-arrive:not(.project-arrive-early)");
     const arriving = black && black.getAnimations().some((a) => a.playState === "running" && a.currentTime < UP_TIME * 0.85);
@@ -263,6 +306,7 @@
   if (PAGE === "project") {
     window.addEventListener("scroll", barColour, { passive: true });
     window.addEventListener("load", barColour);
+    window.addEventListener("resize", barColour);
   }
 
   function cameFromEnd() {
@@ -303,6 +347,7 @@
       if (saved) {
         saved.pieces.forEach((piece) => put(piece, "project-arrive-piece"));
         if (saved.arrow) put(saved.arrow, "project-arrive-arrow");
+        (saved.extras || []).forEach((item) => put(item, item.cls));
       }
     } catch (e) {}
     black.appendChild(handed);
@@ -329,6 +374,24 @@
         copy.className = "project-arrive-arrow";
         copy.style.cssText = `left:${b.left}px; top:${b.top}px; width:${b.width}px; height:${b.height}px`;
         black.appendChild(copy);
+      }
+      // (phones: the left arrow and the two numbers too, white, where this page has them)
+      if (phone) {
+        const prev = document.querySelector(".project-arrow-prev:not([hidden]) img");
+        if (prev) {
+          const b = prev.getBoundingClientRect(), copy = prev.cloneNode(true);
+          copy.className = "project-arrive-arrow project-arrive-arrow-flip";
+          copy.style.cssText = `left:${b.left}px; top:${b.top}px; width:${b.width}px; height:${b.height}px`;
+          black.appendChild(copy);
+        }
+        document.querySelectorAll(".fold-count-now, .fold-count-total").forEach((el) => {
+          const b = el.getBoundingClientRect(), holder = document.createElement("div");
+          holder.innerHTML = countHtml(el);
+          const copy = holder.firstElementChild;
+          copy.className = "project-arrive-count";
+          copy.style.cssText = `left:${b.left}px; top:${b.top}px; width:${b.width}px; height:${b.height}px`;
+          black.appendChild(copy);
+        });
       }
       // then the black slides up over the title: its edge rises from the bottom of the screen to the top,
       // and the title and the arrow stay where they are (where the black has gone, the page shows)
