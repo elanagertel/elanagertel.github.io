@@ -169,10 +169,24 @@
   // stop), and back in once the page is back at its top.
   const PHONE_SLIDE = "translate 450ms cubic-bezier(0.65, 0, 0.35, 1)";
   const nowNumber = document.querySelector(".fold-count-now");
+  // Phones: once the browser's bars have shrunk (scrolling down), Safari draws the things that stay on the
+  // screen higher than on a page that has just opened: the black end's name, arrows and numbers stood higher
+  // than the next project's page then puts them, and jumped down as it opened. So on the black end they go
+  // down by as much as the screen has grown (window.endShift; the name: styles.css, --end-shift; and the next
+  // page is handed their places without it, page-change.js). On a page at rest it is 0.
+  let shift = 0;
+  window.endShift = () => shift;
+  function measureShift() {
+    const phone = document.documentElement.classList.contains("is-phone-portrait");
+    const small = phone && window.phoneScreen ? window.phoneScreen()[1] : window.innerHeight;
+    shift = phone ? Math.max(0, Math.round(window.innerHeight - small)) : 0;
+    document.documentElement.style.setProperty("--end-shift", `${shift}px`);
+  }
   // the phone's black end: is it over this one (fully or partly)? Then it shows in its place, cut off where
   // the black has not come yet; the left number is the next project's
   function reveal(el, endTop) {
-    const box = homeBox(el);
+    const home = homeBox(el);
+    const box = { top: home.top + shift, bottom: home.bottom + shift };   // (where it shows on the black end)
     const shown = endTop < box.bottom;
     if (el === nowNumber) {
       const text = el.querySelector(".fold-count-text");
@@ -192,12 +206,13 @@
     el.dataset.revealed = "1";
     el.dataset.out = "";
     el.style.transition = "none";
-    el.style.translate = "";
+    el.style.translate = shift ? `0 ${shift}px` : "";
     el.style.clipPath = endTop > box.top ? `inset(${endTop - box.top}px 0 0 0)` : "";
     return true;
   }
   function place() {
     const phone = document.documentElement.classList.contains("is-phone-portrait");
+    measureShift();
     const out = phone ? (window.scrollY > 2 ? 1 : 0)
       : Math.min(1, Math.max(0, (window.scrollY - start) / OUT_SCROLL));   // 0 = in place, 1 = out
     // (the black end coming up: the right arrow slides back in, over the last screen's worth of scrolling)
@@ -218,6 +233,7 @@
     });
   }
   window.addEventListener("scroll", place, { passive: true });
+  window.addEventListener("resize", place);   // (also when only the height changes: the browser's bars)
   (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(measure);
   window.addEventListener("load", measure);
   measure();

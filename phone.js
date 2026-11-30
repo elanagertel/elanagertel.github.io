@@ -40,6 +40,7 @@
     const bar = document.createElement("span");
     bar.className = "flow-edge-cursor phone-bar";
     bar.textContent = "|";
+    bar.hidden = true;   // (only while it types: alone, before the name, it looked like a stray "/")
     live.append(box, bar);
     el.append(ghost, live);
     el.setAttribute("aria-label", words.replace(/\s+\/\s*$/, "").replace(/\s+/g, " ").trim());

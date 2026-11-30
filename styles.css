@@ -3746,7 +3746,9 @@ html:has(.project-arrive) .phone-menu-button {
      it, which left a black band under the address bar while scrolling the white page.) */
   height: 0;
   overflow: visible;
-  translate: none;
+  /* (down by as much as the screen has grown once the browser's bars have shrunk, fold-count.js: Safari draws
+     what stays on the screen higher then, and the name stood higher than on the next project's page) */
+  translate: 0 var(--end-shift, 0px);
   pointer-events: none;   /* (only its letters can be tapped) */
 }
 

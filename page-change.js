@@ -289,7 +289,9 @@
         sessionStorage.setItem(END_KEY, String(Date.now()));
         // the white title and the right arrow, exactly as they are on the screen now: the next page draws them
         // on its black at once, so they never disappear for a moment while it gets ready
-        const shot = (el) => { const b = el.getBoundingClientRect(); return { html: el.outerHTML, box: [b.left, b.top, b.width, b.height] }; };
+        // (without the black end's shift on phones, fold-count.js: the next page draws them where its own are)
+        const lift = window.endShift ? window.endShift() : 0;
+        const shot = (el) => { const b = el.getBoundingClientRect(); return { html: el.outerHTML, box: [b.left, b.top - lift, b.width, b.height] }; };
         const pieces = [...document.querySelectorAll("#lab-footer-title .lab-piece-white")]
           .filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.bottom > 0 && b.top < window.innerHeight; })
           .map(shot);
@@ -320,7 +322,8 @@
     if (prev) out.push({ ...shot(prev), cls: "project-arrive-arrow project-arrive-arrow-flip" });
     document.querySelectorAll(".fold-count-now, .fold-count-total").forEach((el) => {
       const b = el.getBoundingClientRect();
-      if (b.width > 0 && b.right > 0 && b.left < window.innerWidth) out.push({ html: countHtml(el), box: [b.left, b.top, b.width, b.height], cls: "project-arrive-count" });
+      const lift = window.endShift ? window.endShift() : 0;
+      if (b.width > 0 && b.right > 0 && b.left < window.innerWidth) out.push({ html: countHtml(el), box: [b.left, b.top - lift, b.width, b.height], cls: "project-arrive-count" });
     });
     return out;
   }
