@@ -169,49 +169,15 @@
   // stop), and back in once the page is back at its top.
   const PHONE_SLIDE = "translate 450ms cubic-bezier(0.65, 0, 0.35, 1)";
   const nowNumber = document.querySelector(".fold-count-now");
-  // Phones: once Safari's bars have shrunk (scrolling down), the page starts higher on the screen (with the
-  // address bar at the top it shrinks to a small label); tapping the next project's arrow brings the full bar
-  // back, which pushes everything down. So while the bars are small, the black end's name, arrows and numbers
-  // stand that much lower already (window.endShift; the name: styles.css, --end-shift), where they will be
-  // once the bar is back, and where the next project's page puts them (it is handed their places without it,
-  // page-change.js). When the bar comes back the shift goes at once: on the screen nothing moves.
-  // How much: where the page's top is on the screen, from touches (Touch.screenY - clientY), at rest (bars
-  // full) and now; or, if touches do not tell, with the address bar at the top: what the screen has grown by,
-  // less the bar of buttons at the bottom that has gone (about 79px on an iPhone with no home button).
-  let shift = 0, restTop = null, nowTop = null;
-  try { restTop = JSON.parse(sessionStorage.getItem("pageTopAtRest") || "null"); } catch (e) {}
-  const smallScreen = () => (window.phoneScreen ? window.phoneScreen()[1] : window.innerHeight);
-  let largest = null;
-  const largeScreen = () => {
-    if (largest === null) {
-      const d = document.createElement("div");
-      d.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none";
-      document.body.appendChild(d); largest = d.offsetHeight; d.remove();
-    }
-    return largest;
-  };
-  function noteTouch(event) {
-    const t = event.touches && event.touches[0];
-    if (!t) return;
-    const top = t.screenY - t.clientY;
-    if (Math.abs(window.innerHeight - smallScreen()) <= 1) {
-      restTop = top;
-      try { sessionStorage.setItem("pageTopAtRest", JSON.stringify(top)); } catch (e) {}
-    } else nowTop = top;
-  }
-  document.addEventListener("touchstart", noteTouch, { passive: true });
-  document.addEventListener("touchmove", noteTouch, { passive: true });
-  const BUTTON_BAR = 79;   // (Safari's bar of buttons at the bottom, with the address bar at the top)
+  // Phones: the black end's name, arrows and numbers stand exactly where the next project's page puts them
+  // (no shift). (With Safari's address bar at the top, the page starts higher once the bar has shrunk while
+  // scrolling; opening the next project Safari brings the full bar back and slides the whole page down with it,
+  // the page that is being left included, which no longer changes once the next one is loading. Moving them
+  // down beforehand to make up for it made them jump twice, measured on an iPhone: so they are not moved.)
+  const shift = 0;
   window.endShift = () => shift;
-  window.endShiftInfo = () => ({ shift, restTop, nowTop, grown: window.innerHeight - smallScreen(), large: largeScreen(), screen: screen.height });
   function measureShift() {
-    const phone = document.documentElement.classList.contains("is-phone-portrait");
-    const grown = window.innerHeight - smallScreen();
-    if (!phone || grown <= 1) shift = 0;
-    else if (restTop !== null && nowTop !== null && restTop - nowTop > 0.5 && restTop - nowTop <= grown + 1) shift = Math.round(restTop - nowTop);
-    else if (Math.max(screen.height, screen.width) - largeScreen() < 90) shift = Math.max(0, Math.round(grown - BUTTON_BAR));   // (the address bar at the top)
-    else shift = 0;   // (the address bar at the bottom: the page's top stays where it is)
-    document.documentElement.style.setProperty("--end-shift", `${shift}px`);
+    document.documentElement.style.setProperty("--end-shift", "0px");
   }
   // the phone's black end: is it over this one (fully or partly)? Then it shows in its place, cut off where
   // the black has not come yet; the left number is the next project's
