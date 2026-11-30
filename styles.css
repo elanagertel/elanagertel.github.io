@@ -1755,9 +1755,20 @@ html:not(.is-phone-portrait) .memory .lab-track-2 .lab-media {
   opacity: 0;
 }
 
-/* (on the phone the video's box is not sticky itself: it holds the still in place) */
-.is-phone-portrait .lab-youtube {
+/* (on the phone the video's box is not sticky itself: it holds the player and the still in place, and cuts
+   them to its shape. ".lab-media" too: the phone's rule for all pictures, further down, made it static, and the
+   player then lay at the page's edge, uncut: Sense's phone stood on the left, in its black rectangle) */
+.is-phone-portrait .lab-media.lab-youtube {
   position: relative;
+  top: auto;   /* (the big version's sticking place would push it down) */
+}
+
+/* Sense's first video on the phone: the phone in it, its corners rounded like the phone's (40 of its 257 ×
+   536 box, like the big version; given in parts of the box, as the phone sizes the box to the screen). The
+   clip-path cuts the player too in Safari, where a rounded box alone can leave a player's square corners. */
+.is-phone-portrait .sense .sense-track-1 .lab-youtube {
+  border-radius: calc(40 / 257 * 100%) / calc(40 / 536 * 100%);
+  clip-path: inset(0 round calc(40 / 257 * 100%) / calc(40 / 536 * 100%));
 }
 
 /* ----- A video file on the site itself (Mahshuf's bottle and package): it plays by itself, silent and on a
@@ -2891,9 +2902,10 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
   transition: clip-path 450ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 
+/* (closed: not on the page at all. Only made invisible, Safari on the iPhone still took its dark colour for
+   its bars; phone.js shows it a moment before it slides in, and hides it once it has slid out) */
 .phone-menu[hidden] {
-  display: block;        /* (kept on the page so it can slide out; hidden = off the screen) */
-  visibility: hidden;
+  display: none;
 }
 
 .phone-menu-open .phone-menu {
@@ -3327,10 +3339,12 @@ html:not(.is-phone-portrait) .mahshuf .mahshuf-track.stick-bottom .lab-media {
      of its track, which reaches --text-stay above it: that is how it stays stuck for that long. */
   --text-stay: 45svh;
   display: block;
-  z-index: 4;                 /* over the pictures that stay in place... */
+  /* under the pictures: a paragraph never lies on a picture. It waits at the bottom of the screen, and the
+     next picture coming up pushes it up and out, under the pictures above (phone.js) */
+  z-index: 1;
   height: auto;
   margin-top: calc(56px - var(--text-stay));
-  mix-blend-mode: exclusion;  /* ...in "exclusion", like the big version: dark on the page, light over a picture */
+  mix-blend-mode: exclusion;  /* (like the big version: dark on the page) */
 }
 
 /* (the room above it: an empty block, so the paragraph can move up into it while it sticks) */
@@ -3531,6 +3545,14 @@ html.is-arriving:not(.is-phone-portrait) :is(.flow-piece, .flow-photo, .flow-nam
 html.from-end {
   background-color: #000000;
 }
+
+/* While the black end of a project covers the screen, the page's own background is black too
+   (page-change.js): the phone's browser colours its bars at the top and bottom, and the space past the end of
+   the page, from this background, so no white band shows above or below the black */
+html.black-end-showing,
+html.black-end-showing body {
+  background-color: #000000;
+}
 html.from-end body {
   visibility: hidden;
 }
@@ -3625,8 +3647,12 @@ html:has(.project-arrive) .phone-menu-button {
   left: 0;
   flex: none;
   width: 100vw;
-  height: 100vh;
-  height: 100svh;
+  /* no height: its pieces lie where lab.js puts them (in the middle of the screen) and show all the same.
+     (A box as tall as the screen touched the top and bottom of the screen the whole way down the page, and
+     Safari on the iPhone colours its bars from such a fixed box: it took the black of the black end around
+     it, which left a black band under the address bar while scrolling the white page.) */
+  height: 0;
+  overflow: visible;
   translate: none;
   pointer-events: none;   /* (only its letters can be tapped) */
 }

@@ -151,8 +151,14 @@
     });
     place();
   }
+  // Phones held upright: they do not wait for the short texts. The moment the page is scrolled at all, they
+  // slide out through the sides in one slide of their own (like everything on the site: slow start, soft
+  // stop), and back in once the page is back at its top.
+  const PHONE_SLIDE = "translate 450ms cubic-bezier(0.65, 0, 0.35, 1)";
   function place() {
-    const out = Math.min(1, Math.max(0, (window.scrollY - start) / OUT_SCROLL));   // 0 = in place, 1 = out
+    const phone = document.documentElement.classList.contains("is-phone-portrait");
+    const out = phone ? (window.scrollY > 2 ? 1 : 0)
+      : Math.min(1, Math.max(0, (window.scrollY - start) / OUT_SCROLL));   // 0 = in place, 1 = out
     // (the black end coming up: the right arrow slides back in, over the last screen's worth of scrolling)
     const end = document.querySelector(".lab-footer");
     const endTop = end ? end.getBoundingClientRect().top : Infinity;
@@ -164,7 +170,8 @@
       // from page-change.js is never stopped)
       if (!k && !el.dataset.out) return;
       el.dataset.out = k ? "1" : "";
-      el.style.transitionProperty = out > 0 ? "none" : "";
+      if (phone) el.style.transition = el === nextArrow && back > 0 ? "none" : PHONE_SLIDE;
+      else el.style.transitionProperty = out > 0 ? "none" : "";
       el.style.translate = k ? `${(away.get(el) || 0) * k}px 0` : "";
     });
   }

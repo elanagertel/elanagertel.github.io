@@ -139,6 +139,8 @@
   function setMenu(value) {
     open = value;
     button.setAttribute("aria-expanded", String(open));
+    // (the menu is first put on the page, still cut away to nothing, so it can slide in from there)
+    if (open && menu.hidden) { menu.hidden = false; menu.getBoundingClientRect(); }
     document.documentElement.classList.toggle("phone-menu-open", open);
     if (window.setBarColour) window.setBarColour(open ? "#07060b" : (document.querySelector(".lab-footer") &&
       document.querySelector(".lab-footer").getBoundingClientRect().top <= 0 ? "#000000" : null));
@@ -338,21 +340,54 @@
       if (el.matches(".lab-text-track")) turns.push([el]);
       else if (el.classList.contains("phone-side-first")) turns.push(sideGroups.find((group) => group[0] === el));
     });
+    // A paragraph never lies on a picture: it waits at the bottom of the screen, under the pictures, and the
+    // next big picture, coming up from the bottom, pushes it up and out (it slides away under the pictures
+    // above: styles.css). So that there is time to read it first, a paragraph that a big picture comes after
+    // keeps TEXT_STAY of a screen of scrolling to itself before that picture comes.
+    const TEXT_STAY = 0.45;
+    const isBigMedia = (el) => isMedia(el) && !el.classList.contains("phone-side");
+    const nextBigMedia = (el) => {
+      const i = parts.findIndex((part) => part.el === el);
+      const next = parts.slice(i + 1).find((part) => isBigMedia(part.el));
+      return next ? next.el : null;
+    };
+    const flowTop = (el) => {   // (where its picture's top lies in the page before it sticks)
+      // (the picture itself: one taller than its box, like the Cactus's book spreads, reaches above the box)
+      const pictures = [...el.querySelectorAll(".lab-media")];
+      const box = el.getBoundingClientRect().top;
+      const above = pictures.length ? Math.min(0, ...pictures.map((pic) => pic.getBoundingClientRect().top - box)) : 0;
+      const was = el.style.position;
+      el.style.position = "static";
+      const top = el.offsetTop;
+      el.style.position = was;
+      return top + above;
+    };
     function placeSideRails() {
       if (!root.classList.contains("is-phone-portrait")) return;
-      // (each paragraph keeps its own room in the page, as before)
+      const H = lab.querySelector(".lab-first-track").offsetHeight || window.innerHeight;   // (the screen: 100svh)
+      // (each paragraph keeps its own room in the page, and a while more when a big picture comes next)
       textTracks.forEach((track) => {
         const text = track.querySelector(".lab-text");
-        if (text) track.style.height = `${text.offsetHeight}px`;
+        const i = parts.findIndex((part) => part.el === track);
+        const next = parts[i + 1];
+        const stay = next && isBigMedia(next.el) ? TEXT_STAY * H : 0;
+        if (text) track.style.height = `${text.offsetHeight + stay}px`;
       });
       const lastPart = parts[parts.length - 1].el;
       // (the last one lets go a little before the pile does: window.phoneEnd, below)
       const end = window.phoneEnd ? window.phoneEnd.sidesOut - lab.offsetTop : lastPart.offsetTop + lastPart.offsetHeight;
+      const bottomGap = 20 * (window.innerWidth / 393);   // (a paragraph sticks this far above the bottom)
       turns.forEach((turn, t) => {
-        const letGo = t + 1 < turns.length ? turns[t + 1][0].offsetTop : end;
+        let letGo = t + 1 < turns.length ? turns[t + 1][0].offsetTop : end;
+        // (a paragraph: the next big picture pushes it out once its top comes in at the bottom of the screen)
+        const picture = turn[0].matches(".lab-text-track") ? nextBigMedia(turn[0]) : null;
+        if (picture) letGo = Math.min(letGo, flowTop(picture) - bottomGap);
         turn.forEach((track) => {
+          // (at least as tall as what lies on it: a paragraph's rail may end before the room the paragraph
+          // keeps, when the next picture reaches above its own box into it)
+          const own = picture ? (track.querySelector(".lab-text") || track).offsetHeight : track.offsetHeight;
           track.querySelectorAll(".phone-side-rail, .phone-text-rail").forEach((rail) => {
-            rail.style.height = `${Math.max(track.offsetHeight, letGo - track.offsetTop)}px`;
+            rail.style.height = `${Math.max(own, letGo - track.offsetTop)}px`;
           });
         });
       });
@@ -394,7 +429,10 @@
       const lowest = Math.max(...media.map((el) => (parseFloat(el.style.top) || 0) + el.offsetHeight));
       endBlack.style.marginTop = "0px";
       const flowTop = natural(endBlack);
-      endBlack.style.marginTop = `${Math.max(0, letGo + lowest + 0.35 * H + H - flowTop)}px`;
+      // (its top on a whole pixel of the page: the page scrolls in whole pixels, so at the very bottom the black
+      // then fills the screen exactly; at a part of a pixel a thin light line was left above it)
+      const endTop = Math.round(Math.max(flowTop, letGo + lowest + 0.35 * H + H));
+      endBlack.style.marginTop = `${endTop - flowTop}px`;
     }
     // (browsers that can tie an animation to the scrolling move the pile themselves, in step with it, so it
     // never shakes: styles.css, --let-go; others get it from here, on every scroll)
@@ -407,11 +445,51 @@
     };
     if (media.length && endBlack) {
       lab.classList.add("phone-has-media");
-      const replan = () => { planEnd(); if (turns.length) placeSideRails(); letGoPile(); };
+      // (the paragraphs' room first, as the end is measured from the page as it is; then their rails again,
+      // as the last one lets go with the end)
+      const replan = () => { if (turns.length) placeSideRails(); planEnd(); if (turns.length) placeSideRails(); letGoPile(); };
       window.addEventListener("phone-pictures-placed", replan);
       window.addEventListener("load", replan);
       window.addEventListener("scroll", letGoPile, { passive: true });
       (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(replan);
+    }
+
+    // ----- A paragraph pushed out goes away under the pictures, for good -----
+    // The next picture pushes a paragraph up, under the pictures that have settled at the top (styles.css:
+    // the paragraphs lie under the pictures). So that it does not come out again above them (between them
+    // and the name at the top) on its way out, everything of it above their bottom edge is cut off.
+    // (Only the pictures that come before the paragraph on the page count: the pile it goes under. The one
+    // that pushes it, and one that sticks low under it, like Mahshuf's tall grid, do not.)
+    const textEls = textTracks.map((track) => track.querySelector(".lab-text")).filter(Boolean);
+    const before = new Map(textEls.map((text) => {
+      const i = parts.findIndex((part) => part.el.contains(text));
+      return [text, media.filter((track) => parts.findIndex((part) => part.el === track) < i)];
+    }));
+    const stickTops = new Map();
+    const readStickTops = () => media.forEach((track) => stickTops.set(track, parseFloat(getComputedStyle(track).top) || 0));
+    function hideUnderPile() {
+      if (!root.classList.contains("is-phone-portrait")) return;
+      const settled = new Map();   // the pictures that have stuck in their place (or are leaving at the end)
+      media.forEach((track) => {
+        const box = track.getBoundingClientRect();
+        if (box.bottom < 0 || box.top > (stickTops.get(track) || 0) + 1) return;
+        settled.set(track, Math.max(...[...track.querySelectorAll(".lab-media")].map((pic) => pic.getBoundingClientRect().bottom)));
+      });
+      textEls.forEach((text) => {
+        const box = text.getBoundingClientRect();
+        if (box.bottom < 0 || box.top > window.innerHeight) { if (text.style.clipPath) text.style.clipPath = ""; return; }
+        const line = Math.max(0, ...before.get(text).filter((track) => settled.has(track)).map((track) => settled.get(track)));
+        const cut = Math.round(line - 2 - box.top);   // (2: a hair inside the picture, which covers it anyway)
+        text.style.clipPath = cut > 0 ? `inset(${cut}px 0 0 0)` : "";
+      });
+    }
+    if (media.length && textEls.length) {
+      readStickTops();
+      hideUnderPile();
+      window.addEventListener("scroll", hideUnderPile, { passive: true });
+      window.addEventListener("load", () => { readStickTops(); hideUnderPile(); });
+      window.addEventListener("phone-pictures-placed", () => { readStickTops(); hideUnderPile(); });
+      (window.onScreenResize || ((h) => window.addEventListener("resize", h)))(() => { readStickTops(); hideUnderPile(); });
     }
 
     // The short texts, on the first screen (Figma "iPhone 16 - 7"): the school at the top left, its bottom

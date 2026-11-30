@@ -246,12 +246,19 @@
 
   // The browser's bars: black while the black end covers the top of the screen (or the black of an arriving
   // page still lies over everything), light otherwise (mobile.js)
+  // The page's own background turns black too while the black end covers the screen (styles.css,
+  // .black-end-showing): newer phone browsers (Safari on iOS 26) no longer read the bars' colour from
+  // theme-color but from the page's background, and the space past the end of the page (when the page is
+  // pulled up further than it goes) shows that background too. A light background left a white band above and
+  // below the black end.
   function barColour() {
-    if (!window.setBarColour) return;
     const end = document.querySelector(".lab-footer");
+    const endCovers = !!end && end.getBoundingClientRect().top <= 1;
+    document.documentElement.classList.toggle("black-end-showing", endCovers);
+    if (!window.setBarColour) return;
     const black = document.querySelector(".project-arrive:not(.project-arrive-early)");
     const arriving = black && black.getAnimations().some((a) => a.playState === "running" && a.currentTime < UP_TIME * 0.85);
-    window.setBarColour(arriving || (end && end.getBoundingClientRect().top <= 0) ? "#000000" : null);
+    window.setBarColour(arriving || endCovers ? "#000000" : null);
   }
   if (PAGE === "project") {
     window.addEventListener("scroll", barColour, { passive: true });
